@@ -1,0 +1,1031 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>206・216・218 班級座位表（滑鼠移入顯示注音）</title>
+  <style>
+    /* ==========================================================================
+       全域變數與主題色系 (206 靛藍 / 216 青綠 / 218 玫紅)
+       ========================================================================== */
+    :root {
+      --bg: #f4f6fb;
+      --surface: #ffffff;
+      --surface-muted: #eef1f7;
+      --text: #1e293b;
+      --text-sub: #64748b;
+      --border: #dde3ef;
+      --accent: #3b5bdb;
+      --accent-soft: #edf2ff;
+      --accent-border: #bac8ff;
+      --tooltip-bg: #1e293b;
+      --tooltip-text: #f8fafc;
+      --tooltip-zy: #fde047;
+      --shadow-sm: 0 2px 6px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 8px 22px rgba(15, 23, 42, 0.10);
+      --shadow-lg: 0 14px 32px rgba(15, 23, 42, 0.24);
+      --radius: 14px;
+    }
+
+    body.theme-206 {
+      --accent: #3b5bdb;
+      --accent-soft: #edf2ff;
+      --accent-border: #bac8ff;
+    }
+
+    body.theme-216 {
+      --accent: #0f766e;
+      --accent-soft: #ecfdf5;
+      --accent-border: #99f6e4;
+    }
+
+    body.theme-218 {
+      --accent: #be185d;
+      --accent-soft: #fdf2f8;
+      --accent-border: #fbcfe8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", "Heiti TC", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 20px 16px 48px;
+      line-height: 1.4;
+      transition: background 0.25s ease;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+
+    /* ==========================================================================
+       頁首與工具列
+       ========================================================================== */
+    .header {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px 22px;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .title-group h1 {
+      font-size: 1.38rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .title-badge {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+
+    .subtitle {
+      font-size: 0.86rem;
+      color: var(--text-sub);
+      margin-top: 3px;
+    }
+
+    /* 班級切換分頁 */
+    .tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      appearance: none;
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 8px 16px;
+      border-radius: 12px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: all 0.18s ease;
+      font-family: inherit;
+    }
+
+    .tab-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      transform: translateY(-1px);
+    }
+
+    .tab-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.15);
+    }
+
+    .tab-count {
+      font-size: 0.78rem;
+      opacity: 0.85;
+      font-weight: 500;
+    }
+
+    /* 輔助控制列 */
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .search-wrap {
+      position: relative;
+      flex: 1 1 220px;
+      max-width: 300px;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 8px 34px 8px 13px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-family: inherit;
+      color: var(--text);
+      background: #f9fafc;
+      outline: none;
+      transition: border-color 0.18s, background 0.18s;
+    }
+
+    .search-input:focus {
+      border-color: var(--accent);
+      background: #ffffff;
+    }
+
+    .search-clear {
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      border: none;
+      background: transparent;
+      color: var(--text-sub);
+      cursor: pointer;
+      font-size: 1rem;
+      display: none;
+      padding: 2px 5px;
+    }
+
+    .search-clear.visible {
+      display: inline-block;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 7px 13px;
+      border-radius: 10px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.16s ease;
+      font-family: inherit;
+      user-select: none;
+    }
+
+    .btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* ==========================================================================
+       隨機點名結果橫幅
+       ========================================================================== */
+    .picker-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--accent-soft);
+      border: 1.5px solid var(--accent-border);
+      border-radius: 14px;
+      padding: 12px 18px;
+      margin-bottom: 16px;
+      animation: fadeSlide 0.25s ease;
+    }
+
+    .picker-banner.visible {
+      display: flex;
+      flex-wrap: wrap;
+    }
+
+    .picker-result {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .picker-label {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .picker-student {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .picker-zy {
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--accent);
+      background: #ffffff;
+      padding: 4px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--accent-border);
+      letter-spacing: 0.06em;
+    }
+
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(-6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ==========================================================================
+       座位表主畫布
+       ========================================================================== */
+    .board {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 24px 20px 22px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .podium-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto;
+    }
+
+    .podium-pill {
+      background: linear-gradient(135deg, #334155, #1e293b);
+      color: #f8fafc;
+      font-size: 0.88rem;
+      font-weight: 600;
+      letter-spacing: 0.25em;
+      padding: 8px 42px;
+      border-radius: 999px;
+      box-shadow: 0 4px 12px rgba(30, 41, 59, 0.16);
+    }
+
+    .podium-top {
+      margin-bottom: 20px;
+    }
+
+    .podium-bottom {
+      margin-top: 20px;
+    }
+
+    .col-headers {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+      margin-bottom: 4px;
+    }
+
+    .col-headers.top-pos {
+      margin-top: 0;
+      margin-bottom: 12px;
+    }
+
+    .col-label {
+      text-align: center;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--text-sub);
+      letter-spacing: 0.08em;
+      padding: 4px 0;
+      background: var(--surface-muted);
+      border-radius: 8px;
+    }
+
+    .seat-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    /* ==========================================================================
+       單一座位卡片
+       ========================================================================== */
+    .seat {
+      position: relative;
+      background: #ffffff;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 13px 10px 14px;
+      text-align: center;
+      transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease, opacity 0.18s ease, background 0.16s ease;
+      cursor: default;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 76px;
+      outline: none;
+    }
+
+    .seat.empty {
+      background: repeating-linear-gradient(
+        -45deg,
+        #f8fafc,
+        #f8fafc 6px,
+        #f1f5f9 6px,
+        #f1f5f9 12px
+      );
+      border-style: dashed;
+      border-color: #d7dfec;
+      opacity: 0.72;
+    }
+
+    .seat.empty::after {
+      content: "空位";
+      font-size: 0.76rem;
+      color: #94a3b8;
+      letter-spacing: 0.1em;
+    }
+
+    .seat.occupied:hover,
+    .seat.occupied:focus-visible,
+    .seat.occupied.pinned {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-md);
+      z-index: 40;
+    }
+
+    .seat.occupied.dimmed {
+      opacity: 0.28;
+    }
+
+    .seat.occupied.matched {
+      border-color: #f59e0b;
+      background: #fffbeb;
+      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.28);
+      z-index: 20;
+    }
+
+    .seat.occupied.picked {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      box-shadow: 0 0 0 4px var(--accent-border), var(--shadow-md);
+      animation: pulseSeat 0.9s ease 2;
+      z-index: 35;
+    }
+
+    @keyframes pulseSeat {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.05); }
+    }
+
+    .seat-num {
+      position: absolute;
+      top: 7px;
+      left: 9px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--text-sub);
+      background: var(--surface-muted);
+      padding: 1px 6px;
+      border-radius: 6px;
+      line-height: 1.35;
+      font-variant-numeric: tabular-nums;
+      transition: background 0.16s, color 0.16s;
+    }
+
+    .seat.occupied:hover .seat-num,
+    .seat.occupied:focus-visible .seat-num,
+    .seat.occupied.pinned .seat-num {
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    .seat-name {
+      font-size: 1.18rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--text);
+      margin-top: 10px;
+      padding: 2px 6px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    /* 常駐顯示注音（切換開啟時顯示） */
+    .inline-zy {
+      display: none;
+      margin-top: 5px;
+      font-size: 0.76rem;
+      color: var(--accent);
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      line-height: 1.3;
+    }
+
+    body.show-all-zy .inline-zy {
+      display: block;
+    }
+
+    /* ==========================================================================
+       浮動注音 Tooltip（核心功能）
+       ========================================================================== */
+    .zy-tooltip {
+      position: absolute;
+      left: 50%;
+      bottom: calc(100% + 12px);
+      transform: translateX(-50%) translateY(6px) scale(0.96);
+      background: var(--tooltip-bg);
+      color: var(--tooltip-text);
+      padding: 10px 14px;
+      border-radius: 13px;
+      box-shadow: var(--shadow-lg);
+      pointer-events: none;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.16s ease, transform 0.16s ease, visibility 0.16s ease;
+      white-space: nowrap;
+      z-index: 100;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .zy-tooltip::after {
+      content: "";
+      position: absolute;
+      top: 100%;
+      left: 50%;
+      transform: translateX(-50%);
+      border-width: 7px 7px 0 7px;
+      border-style: solid;
+      border-color: var(--tooltip-bg) transparent transparent transparent;
+    }
+
+    /* 第一列自動改由下方浮出，避免頂部裁切 */
+    .seat.tooltip-bottom .zy-tooltip {
+      bottom: auto;
+      top: calc(100% + 12px);
+      transform: translateX(-50%) translateY(-6px) scale(0.96);
+    }
+
+    .seat.tooltip-bottom .zy-tooltip::after {
+      top: auto;
+      bottom: 100%;
+      border-width: 0 7px 7px 7px;
+      border-color: transparent transparent var(--tooltip-bg) transparent;
+    }
+
+    /* 最左排與最右排防溢出調整 */
+    .seat.edge-left .zy-tooltip {
+      left: 0;
+      transform: translateX(0) translateY(6px) scale(0.96);
+    }
+    .seat.edge-left .zy-tooltip::after {
+      left: 36px;
+      transform: none;
+    }
+    .seat.edge-left.tooltip-bottom .zy-tooltip {
+      transform: translateX(0) translateY(-6px) scale(0.96);
+    }
+
+    .seat.edge-right .zy-tooltip {
+      left: auto;
+      right: 0;
+      transform: translateX(0) translateY(6px) scale(0.96);
+    }
+    .seat.edge-right .zy-tooltip::after {
+      left: auto;
+      right: 36px;
+      transform: none;
+    }
+    .seat.edge-right.tooltip-bottom .zy-tooltip {
+      transform: translateX(0) translateY(-6px) scale(0.96);
+    }
+
+    /* 滑鼠移入、鍵盤聚焦或點擊固定時顯示 */
+    .seat.occupied:hover .zy-tooltip,
+    .seat.occupied:focus-visible .zy-tooltip,
+    .seat.occupied.pinned .zy-tooltip {
+      opacity: 1;
+      visibility: visible;
+      transform: translateX(-50%) translateY(0) scale(1);
+    }
+
+    .seat.occupied.edge-left:hover .zy-tooltip,
+    .seat.occupied.edge-left:focus-visible .zy-tooltip,
+    .seat.occupied.edge-left.pinned .zy-tooltip,
+    .seat.occupied.edge-right:hover .zy-tooltip,
+    .seat.occupied.edge-right:focus-visible .zy-tooltip,
+    .seat.occupied.edge-right.pinned .zy-tooltip {
+      transform: translateX(0) translateY(0) scale(1);
+    }
+
+    .zy-chars {
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 12px;
+    }
+
+    .zy-pair {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .zy-char {
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: #cbd5e1;
+      line-height: 1.1;
+    }
+
+    .zy-bopomofo {
+      font-size: 1.16rem;
+      font-weight: 700;
+      color: var(--tooltip-zy);
+      letter-spacing: 0.02em;
+      line-height: 1.2;
+      font-family: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", sans-serif;
+    }
+
+    .zy-note {
+      margin-top: 7px;
+      padding-top: 6px;
+      border-top: 1px solid rgba(255, 255, 255, 0.14);
+      font-size: 0.74rem;
+      color: #cbd5e1;
+      text-align: center;
+    }
+
+    .footer-tip {
+      text-align: center;
+      font-size: 0.82rem;
+      color: var(--text-sub);
+      margin-top: 16px;
+    }
+
+    /* ==========================================================================
+       響應式設計 (平板與手機)
+       ========================================================================== */
+    @media (max-width: 820px) {
+      .board {
+        padding: 16px 10px;
+      }
+      .seat-grid, .col-headers {
+        gap: 8px;
+      }
+      .seat {
+        padding: 12px 4px 10px;
+        min-height: 68px;
+      }
+      .seat-name {
+        font-size: 1rem;
+        letter-spacing: 0.03em;
+      }
+      .seat-num {
+        font-size: 0.68rem;
+        top: 5px;
+        left: 5px;
+        padding: 1px 4px;
+      }
+    }
+
+    @media (max-width: 560px) {
+      body {
+        padding: 12px 8px 36px;
+      }
+      .seat-grid, .col-headers {
+        gap: 5px;
+      }
+      .seat-name {
+        font-size: 0.88rem;
+        margin-top: 12px;
+        padding: 0;
+      }
+      .zy-bopomofo {
+        font-size: 1rem;
+      }
+      .zy-chars {
+        gap: 8px;
+      }
+    }
+
+    /* ==========================================================================
+       列印樣式
+       ========================================================================== */
+    @media print {
+      body {
+        background: #ffffff;
+        padding: 0;
+      }
+      .controls, .picker-banner, .footer-tip {
+        display: none !important;
+      }
+      .header {
+        box-shadow: none;
+        border: none;
+        padding: 6px 0 12px;
+        margin-bottom: 6px;
+      }
+      .tab-btn:not(.active) {
+        display: none;
+      }
+      .board {
+        box-shadow: none;
+        border: 1px solid #cbd5e1;
+        padding: 14px;
+      }
+      .seat {
+        box-shadow: none !important;
+        break-inside: avoid;
+      }
+      .zy-tooltip {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="theme-206">
+  <div class="container">
+    <!-- 頁首與班級切換 -->
+    <header class="header">
+      <div class="header-top">
+        <div class="title-group">
+          <h1>
+            班級座位表
+            <span class="title-badge" id="currentClassBadge">206 班・36 人</span>
+          </h1>
+          <p class="subtitle">將滑鼠移到學生名字上即可浮出注音（手機／平板可點擊名字固定顯示）</p>
+        </div>
+        <nav class="tabs" role="tablist" aria-label="班級切換">
+          <button class="tab-btn active" data-class="206" role="tab" aria-selected="true">
+            206 班 <span class="tab-count">(36人)</span>
+          </button>
+          <button class="tab-btn" data-class="216" role="tab" aria-selected="false">
+            216 班 <span class="tab-count">(38人)</span>
+          </button>
+          <button class="tab-btn" data-class="218" role="tab" aria-selected="false">
+            218 班 <span class="tab-count">(33人)</span>
+          </button>
+        </nav>
+      </div>
+
+      <!-- 教學輔助工具列 -->
+      <div class="controls">
+        <div class="search-wrap">
+          <input
+            type="text"
+            id="searchInput"
+            class="search-input"
+            placeholder="搜尋座號、姓名或注音…"
+            autocomplete="off"
+          />
+          <button class="search-clear" id="searchClear" title="清除搜尋" aria-label="清除搜尋">✕</button>
+        </div>
+
+        <button class="btn" id="toggleAllZyBtn" type="button">
+          🔤 常駐顯示注音
+        </button>
+
+        <button class="btn" id="flipViewBtn" type="button">
+          🔄 翻轉視角（講台在上／在下）
+        </button>
+
+        <button class="btn" id="randomPickBtn" type="button">
+          🎲 隨機點名
+        </button>
+
+        <button class="btn" id="printBtn" type="button">
+          🖨️ 列印本班
+        </button>
+      </div>
+    </header>
+
+    <!-- 隨機點名結果橫幅 -->
+    <div class="picker-banner" id="pickerBanner" aria-live="polite">
+      <div class="picker-result">
+        <span class="picker-label">🎯 抽中同學</span>
+        <span class="picker-student" id="pickerStudent"></span>
+        <span class="picker-zy" id="pickerZy"></span>
+      </div>
+      <button class="btn" id="closePickerBtn" type="button">關閉</button>
+    </div>
+
+    <!-- 座位表主區域 -->
+    <main class="board" id="board"></main>
+
+    <p class="footer-tip">
+      提示：少數破音字（如 靚、玟、菀、媛）已於浮動注音框底部標註又讀；點選「常駐顯示注音」後列印即可產出注音版座位表。
+    </p>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 完整班級座位與逐字注音資料（206、216、218 班）
+    // =========================================================================
+    const CLASSES_DATA = {"206":{"id":"206","label":"206 班","theme":"theme-206","count":36,"rows":[[{"num":"13","name":"蔡沛彤","zy":[{"c":"蔡","z":"ㄘㄞˋ"},{"c":"沛","z":"ㄆㄟˋ"},{"c":"彤","z":"ㄊㄨㄥˊ"}],"note":""},{"num":"20","name":"詹宜蓁","zy":[{"c":"詹","z":"ㄓㄢ"},{"c":"宜","z":"ㄧˊ"},{"c":"蓁","z":"ㄓㄣ"}],"note":""},{"num":"4","name":"郭昕亞","zy":[{"c":"郭","z":"ㄍㄨㄛ"},{"c":"昕","z":"ㄒㄧㄣ"},{"c":"亞","z":"ㄧㄚˋ"}],"note":""},{"num":"33","name":"豐妤汘","zy":[{"c":"豐","z":"ㄈㄥ"},{"c":"妤","z":"ㄩˊ"},{"c":"汘","z":"ㄑㄧㄢ"}],"note":""},{"num":"9","name":"蔡芷妍","zy":[{"c":"蔡","z":"ㄘㄞˋ"},{"c":"芷","z":"ㄓˇ"},{"c":"妍","z":"ㄧㄢˊ"}],"note":""},{"num":"36","name":"李沁玹","zy":[{"c":"李","z":"ㄌㄧˇ"},{"c":"沁","z":"ㄑㄧㄣˋ"},{"c":"玹","z":"ㄒㄩㄢˊ"}],"note":""}],[{"num":"24","name":"洪綵憶","zy":[{"c":"洪","z":"ㄏㄨㄥˊ"},{"c":"綵","z":"ㄘㄞˇ"},{"c":"憶","z":"ㄧˋ"}],"note":""},{"num":"7","name":"蘇曉靚","zy":[{"c":"蘇","z":"ㄙㄨ"},{"c":"曉","z":"ㄒㄧㄠˇ"},{"c":"靚","z":"ㄐㄧㄥˋ"}],"note":"「靚」又讀 ㄌㄧㄤˋ"},{"num":"14","name":"張馨云","zy":[{"c":"張","z":"ㄓㄤ"},{"c":"馨","z":"ㄒㄧㄣ"},{"c":"云","z":"ㄩㄣˊ"}],"note":""},{"num":"17","name":"詹若妍","zy":[{"c":"詹","z":"ㄓㄢ"},{"c":"若","z":"ㄖㄨㄛˋ"},{"c":"妍","z":"ㄧㄢˊ"}],"note":""},{"num":"21","name":"蔡妤蓁","zy":[{"c":"蔡","z":"ㄘㄞˋ"},{"c":"妤","z":"ㄩˊ"},{"c":"蓁","z":"ㄓㄣ"}],"note":""},{"num":"19","name":"葉芷瑜","zy":[{"c":"葉","z":"ㄧㄝˋ"},{"c":"芷","z":"ㄓˇ"},{"c":"瑜","z":"ㄩˊ"}],"note":""}],[{"num":"22","name":"楊馥榕","zy":[{"c":"楊","z":"ㄧㄤˊ"},{"c":"馥","z":"ㄈㄨˋ"},{"c":"榕","z":"ㄖㄨㄥˊ"}],"note":""},{"num":"37","name":"高琬庭","zy":[{"c":"高","z":"ㄍㄠ"},{"c":"琬","z":"ㄨㄢˇ"},{"c":"庭","z":"ㄊㄧㄥˊ"}],"note":""},{"num":"12","name":"蔡沅潔","zy":[{"c":"蔡","z":"ㄘㄞˋ"},{"c":"沅","z":"ㄩㄢˊ"},{"c":"潔","z":"ㄐㄧㄝˊ"}],"note":""},{"num":"10","name":"張丹瑜","zy":[{"c":"張","z":"ㄓㄤ"},{"c":"丹","z":"ㄉㄢ"},{"c":"瑜","z":"ㄩˊ"}],"note":""},{"num":"16","name":"葉姍紜","zy":[{"c":"葉","z":"ㄧㄝˋ"},{"c":"姍","z":"ㄕㄢ"},{"c":"紜","z":"ㄩㄣˊ"}],"note":""},{"num":"2","name":"周芮琳","zy":[{"c":"周","z":"ㄓㄡ"},{"c":"芮","z":"ㄖㄨㄟˋ"},{"c":"琳","z":"ㄌㄧㄣˊ"}],"note":""}],[{"num":"3","name":"許芳翊","zy":[{"c":"許","z":"ㄒㄩˇ"},{"c":"芳","z":"ㄈㄤ"},{"c":"翊","z":"ㄧˋ"}],"note":""},{"num":"8","name":"李宜蕙","zy":[{"c":"李","z":"ㄌㄧˇ"},{"c":"宜","z":"ㄧˊ"},{"c":"蕙","z":"ㄏㄨㄟˋ"}],"note":""},{"num":"26","name":"陳宥心","zy":[{"c":"陳","z":"ㄔㄣˊ"},{"c":"宥","z":"ㄧㄡˋ"},{"c":"心","z":"ㄒㄧㄣ"}],"note":""},{"num":"29","name":"陳冠妤","zy":[{"c":"陳","z":"ㄔㄣˊ"},{"c":"冠","z":"ㄍㄨㄢˋ"},{"c":"妤","z":"ㄩˊ"}],"note":""},{"num":"28","name":"吳宥蓁","zy":[{"c":"吳","z":"ㄨˊ"},{"c":"宥","z":"ㄧㄡˋ"},{"c":"蓁","z":"ㄓㄣ"}],"note":""},{"num":"27","name":"王苡庭","zy":[{"c":"王","z":"ㄨㄤˊ"},{"c":"苡","z":"ㄧˇ"},{"c":"庭","z":"ㄊㄧㄥˊ"}],"note":""}],[{"num":"25","name":"張采玹","zy":[{"c":"張","z":"ㄓㄤ"},{"c":"采","z":"ㄘㄞˇ"},{"c":"玹","z":"ㄒㄩㄢˊ"}],"note":""},{"num":"32","name":"陳愷妍","zy":[{"c":"陳","z":"ㄔㄣˊ"},{"c":"愷","z":"ㄎㄞˇ"},{"c":"妍","z":"ㄧㄢˊ"}],"note":""},{"num":"30","name":"鄭琳穎","zy":[{"c":"鄭","z":"ㄓㄥˋ"},{"c":"琳","z":"ㄌㄧㄣˊ"},{"c":"穎","z":"ㄧㄥˇ"}],"note":""},{"num":"6","name":"黃盈瑜","zy":[{"c":"黃","z":"ㄏㄨㄤˊ"},{"c":"盈","z":"ㄧㄥˊ"},{"c":"瑜","z":"ㄩˊ"}],"note":""},{"num":"34","name":"許宥榆","zy":[{"c":"許","z":"ㄒㄩˇ"},{"c":"宥","z":"ㄧㄡˋ"},{"c":"榆","z":"ㄩˊ"}],"note":""},{"num":"23","name":"李凱蓁","zy":[{"c":"李","z":"ㄌㄧˇ"},{"c":"凱","z":"ㄎㄞˇ"},{"c":"蓁","z":"ㄓㄣ"}],"note":""}],[{"num":"31","name":"林允岑","zy":[{"c":"林","z":"ㄌㄧㄣˊ"},{"c":"允","z":"ㄩㄣˇ"},{"c":"岑","z":"ㄘㄣˊ"}],"note":""},{"num":"1","name":"楊宜蓁","zy":[{"c":"楊","z":"ㄧㄤˊ"},{"c":"宜","z":"ㄧˊ"},{"c":"蓁","z":"ㄓㄣ"}],"note":""},{"num":"11","name":"陳妍甯","zy":[{"c":"陳","z":"ㄔㄣˊ"},{"c":"妍","z":"ㄧㄢˊ"},{"c":"甯","z":"ㄋㄧㄥˊ"}],"note":""},{"num":"15","name":"梁意炘","zy":[{"c":"梁","z":"ㄌㄧㄤˊ"},{"c":"意","z":"ㄧˋ"},{"c":"炘","z":"ㄒㄧㄣ"}],"note":""},{"num":"5","name":"楊舒印","zy":[{"c":"楊","z":"ㄧㄤˊ"},{"c":"舒","z":"ㄕㄨ"},{"c":"印","z":"ㄧㄣˋ"}],"note":""},{"num":"35","name":"湯雅涵","zy":[{"c":"湯","z":"ㄊㄤ"},{"c":"雅","z":"ㄧㄚˇ"},{"c":"涵","z":"ㄏㄢˊ"}],"note":""}]]},"216":{"id":"216","label":"216 班","theme":"theme-216","count":38,"rows":[[{"num":"33","name":"楊依婷","zy":[{"c":"楊","z":"ㄧㄤˊ"},{"c":"依","z":"ㄧ"},{"c":"婷","z":"ㄊㄧㄥˊ"}],"note":""},{"num":"38","name":"蘇思瑄","zy":[{"c":"蘇","z":"ㄙㄨ"},{"c":"思","z":"ㄙ"},{"c":"瑄","z":"ㄒㄩㄢ"}],"note":""},{"num":"20","name":"黃昕彤","zy":[{"c":"黃","z":"ㄏㄨㄤˊ"},{"c":"昕","z":"ㄒㄧㄣ"},{"c":"彤","z":"ㄊㄨㄥˊ"}],"note":""},{"num":"07","name":"黃巧茵","zy":[{"c":"黃","z":"ㄏㄨㄤˊ"},{"c":"巧","z":"ㄑㄧㄠˇ"},{"c":"茵","z":"ㄧㄣ"}],"note":""},{"num":"34","name":"蔡淇安","zy":[{"c":"蔡","z":"ㄘㄞˋ"},{"c":"淇","z":"ㄑㄧˊ"},{"c":"安","z":"ㄢ"}],"note":""},{"num":"31","name":"林恩羽","zy":[{"c":"林","z":"ㄌㄧㄣˊ"},{"c":"恩","z":"ㄣ"},{"c":"羽","z":"ㄩˇ"}],"note":""}],[{"num":"13","name":"李欣盟","zy":[{"c":"李","z":"ㄌㄧˇ"},{"c":"欣","z":"ㄒㄧㄣ"},{"c":"盟","z":"ㄇㄥˊ"}],"note":""},{"num":"03","name":"蔡均恩","zy":[{"c":"蔡","z":"ㄘㄞˋ"},{"c":"均","z":"ㄐㄩㄣ"},{"c":"恩","z":"ㄣ"}],"note":""},{"num":"32","name":"張雅涵","zy":[{"c":"張","z":"ㄓㄤ"},{"c":"雅","z":"ㄧㄚˇ"},{"c":"涵","z":"ㄏㄢˊ"}],"note":""},{"num":"23","name":"林怡彤","zy":[{"c":"林","z":"ㄌㄧㄣˊ"},{"c":"怡","z":"ㄧˊ"},{"c":"彤","z":"ㄊㄨㄥˊ"}],"note":""},{"num":"06","name":"曾意甯","zy":[{"c":"曾","z":"ㄗㄥ"},{"c":"意","z":"ㄧˋ"},{"c":"甯","z":"ㄋㄧㄥˊ"}],"note":""},{"num":"17","name":"陳宥樺","zy":[{"c":"陳","z":"ㄔㄣˊ"},{"c":"宥","z":"ㄧㄡˋ"},{"c":"樺","z":"ㄏㄨㄚˋ"}],"note":""}],[{"num":"16","name":"郭秦育","zy":[{"c":"郭","z":"ㄍㄨㄛ"},{"c":"秦","z":"ㄑㄧㄣˊ"},{"c":"育","z":"ㄩˋ"}],"note":""},{"num":"08","name":"何湘","zy":[{"c":"何","z":"ㄏㄜˊ"},{"c":"湘","z":"ㄒㄧㄤ"}],"note":""},{"num":"19","name":"陳奕潔","zy":[{"c":"陳","z":"ㄔㄣˊ"},{"c":"奕","z":"ㄧˋ"},{"c":"潔","z":"ㄐㄧㄝˊ"}],"note":""},{"num":"01","name":"涂語宸","zy":[{"c":"涂","z":"ㄊㄨˊ"},{"c":"語","z":"ㄩˇ"},{"c":"宸","z":"ㄔㄣˊ"}],"note":""},{"num":"10","name":"李羿萱","zy":[{"c":"李","z":"ㄌㄧˇ"},{"c":"羿","z":"ㄧˋ"},{"c":"萱","z":"ㄒㄩㄢ"}],"note":""},{"num":"36","name":"李品萱","zy":[{"c":"李","z":"ㄌㄧˇ"},{"c":"品","z":"ㄆㄧㄣˇ"},{"c":"萱","z":"ㄒㄩㄢ"}],"note":""}],[{"num":"29","name":"高湘瑩","zy":[{"c":"高","z":"ㄍㄠ"},{"c":"湘","z":"ㄒㄧㄤ"},{"c":"瑩","z":"ㄧㄥˊ"}],"note":""},{"num":"05","name":"吳奕築","zy":[{"c":"吳","z":"ㄨˊ"},{"c":"奕","z":"ㄧˋ"},{"c":"築","z":"ㄓㄨˊ"}],"note":""},{"num":"24","name":"張菀芸","zy":[{"c":"張","z":"ㄓㄤ"},{"c":"菀","z":"ㄨㄢˇ"},{"c":"芸","z":"ㄩㄣˊ"}],"note":"「菀」又讀 ㄩˋ"},{"num":"02","name":"高珮嘉","zy":[{"c":"高","z":"ㄍㄠ"},{"c":"珮","z":"ㄆㄟˋ"},{"c":"嘉","z":"ㄐㄧㄚ"}],"note":""},{"num":"21","name":"黃玉清","zy":[{"c":"黃","z":"ㄏㄨㄤˊ"},{"c":"玉","z":"ㄩˋ"},{"c":"清","z":"ㄑㄧㄥ"}],"note":""},{"num":"37","name":"楊鈞甯","zy":[{"c":"楊","z":"ㄧㄤˊ"},{"c":"鈞","z":"ㄐㄩㄣ"},{"c":"甯","z":"ㄋㄧㄥˊ"}],"note":""}],[{"num":"35","name":"王梓馨","zy":[{"c":"王","z":"ㄨㄤˊ"},{"c":"梓","z":"ㄗˇ"},{"c":"馨","z":"ㄒㄧㄣ"}],"note":""},{"num":"15","name":"魏妤儒","zy":[{"c":"魏","z":"ㄨㄟˋ"},{"c":"妤","z":"ㄩˊ"},{"c":"儒","z":"ㄖㄨˊ"}],"note":""},{"num":"18","name":"楊庭容","zy":[{"c":"楊","z":"ㄧㄤˊ"},{"c":"庭","z":"ㄊㄧㄥˊ"},{"c":"容","z":"ㄖㄨㄥˊ"}],"note":""},{"num":"04","name":"郭于僑","zy":[{"c":"郭","z":"ㄍㄨㄛ"},{"c":"于","z":"ㄩˊ"},{"c":"僑","z":"ㄑㄧㄠˊ"}],"note":""},{"num":"14","name":"陳佳永","zy":[{"c":"陳","z":"ㄔㄣˊ"},{"c":"佳","z":"ㄐㄧㄚ"},{"c":"永","z":"ㄩㄥˇ"}],"note":""},{"num":"09","name":"陳毅穎","zy":[{"c":"陳","z":"ㄔㄣˊ"},{"c":"毅","z":"ㄧˋ"},{"c":"穎","z":"ㄧㄥˇ"}],"note":""}],[{"num":"25","name":"陳綵彤","zy":[{"c":"陳","z":"ㄔㄣˊ"},{"c":"綵","z":"ㄘㄞˇ"},{"c":"彤","z":"ㄊㄨㄥˊ"}],"note":""},{"num":"27","name":"何翊瑄","zy":[{"c":"何","z":"ㄏㄜˊ"},{"c":"翊","z":"ㄧˋ"},{"c":"瑄","z":"ㄒㄩㄢ"}],"note":""},{"num":"11","name":"楊景媛","zy":[{"c":"楊","z":"ㄧㄤˊ"},{"c":"景","z":"ㄐㄧㄥˇ"},{"c":"媛","z":"ㄩㄢˊ"}],"note":"「媛」又讀 ㄩㄢˋ"},{"num":"26","name":"王芃蓁","zy":[{"c":"王","z":"ㄨㄤˊ"},{"c":"芃","z":"ㄆㄥˊ"},{"c":"蓁","z":"ㄓㄣ"}],"note":""},{"num":"30","name":"張家瑋","zy":[{"c":"張","z":"ㄓㄤ"},{"c":"家","z":"ㄐㄧㄚ"},{"c":"瑋","z":"ㄨㄟˇ"}],"note":""},{"num":"12","name":"蔡禕勻","zy":[{"c":"蔡","z":"ㄘㄞˋ"},{"c":"禕","z":"ㄧ"},{"c":"勻","z":"ㄩㄣˊ"}],"note":""}],[null,null,{"num":"28","name":"林智琰","zy":[{"c":"林","z":"ㄌㄧㄣˊ"},{"c":"智","z":"ㄓˋ"},{"c":"琰","z":"ㄧㄢˇ"}],"note":""},{"num":"22","name":"宋滿柔","zy":[{"c":"宋","z":"ㄙㄨㄥˋ"},{"c":"滿","z":"ㄇㄢˇ"},{"c":"柔","z":"ㄖㄡˊ"}],"note":""},null,null]]},"218":{"id":"218","label":"218 班","theme":"theme-218","count":33,"rows":[[{"num":"17","name":"陳玟伶","zy":[{"c":"陳","z":"ㄔㄣˊ"},{"c":"玟","z":"ㄨㄣˊ"},{"c":"伶","z":"ㄌㄧㄥˊ"}],"note":"「玟」又讀 ㄇㄧㄣˊ"},{"num":"22","name":"李欣慈","zy":[{"c":"李","z":"ㄌㄧˇ"},{"c":"欣","z":"ㄒㄧㄣ"},{"c":"慈","z":"ㄘˊ"}],"note":""},{"num":"28","name":"李秉蓁","zy":[{"c":"李","z":"ㄌㄧˇ"},{"c":"秉","z":"ㄅㄧㄥˇ"},{"c":"蓁","z":"ㄓㄣ"}],"note":""},{"num":"13","name":"顏鳳儀","zy":[{"c":"顏","z":"ㄧㄢˊ"},{"c":"鳳","z":"ㄈㄥˋ"},{"c":"儀","z":"ㄧˊ"}],"note":""},{"num":"10","name":"劉佳愉","zy":[{"c":"劉","z":"ㄌㄧㄡˊ"},{"c":"佳","z":"ㄐㄧㄚ"},{"c":"愉","z":"ㄩˊ"}],"note":""},{"num":"29","name":"符棣涵","zy":[{"c":"符","z":"ㄈㄨˊ"},{"c":"棣","z":"ㄉㄧˋ"},{"c":"涵","z":"ㄏㄢˊ"}],"note":""}],[{"num":"6","name":"宋品萱","zy":[{"c":"宋","z":"ㄙㄨㄥˋ"},{"c":"品","z":"ㄆㄧㄣˇ"},{"c":"萱","z":"ㄒㄩㄢ"}],"note":""},null,{"num":"15","name":"李涔瑀","zy":[{"c":"李","z":"ㄌㄧˇ"},{"c":"涔","z":"ㄘㄣˊ"},{"c":"瑀","z":"ㄩˇ"}],"note":""},{"num":"25","name":"黃靖甯","zy":[{"c":"黃","z":"ㄏㄨㄤˊ"},{"c":"靖","z":"ㄐㄧㄥˋ"},{"c":"甯","z":"ㄋㄧㄥˊ"}],"note":""},{"num":"9","name":"劉人慈","zy":[{"c":"劉","z":"ㄌㄧㄡˊ"},{"c":"人","z":"ㄖㄣˊ"},{"c":"慈","z":"ㄘˊ"}],"note":""},{"num":"18","name":"劉貞佑","zy":[{"c":"劉","z":"ㄌㄧㄡˊ"},{"c":"貞","z":"ㄓㄣ"},{"c":"佑","z":"ㄧㄡˋ"}],"note":""}],[null,{"num":"30","name":"陳萍萱","zy":[{"c":"陳","z":"ㄔㄣˊ"},{"c":"萍","z":"ㄆㄧㄥˊ"},{"c":"萱","z":"ㄒㄩㄢ"}],"note":""},{"num":"20","name":"郭穎枝","zy":[{"c":"郭","z":"ㄍㄨㄛ"},{"c":"穎","z":"ㄧㄥˇ"},{"c":"枝","z":"ㄓ"}],"note":""},{"num":"14","name":"黃思齊","zy":[{"c":"黃","z":"ㄏㄨㄤˊ"},{"c":"思","z":"ㄙ"},{"c":"齊","z":"ㄑㄧˊ"}],"note":""},{"num":"33","name":"鄭琬琦","zy":[{"c":"鄭","z":"ㄓㄥˋ"},{"c":"琬","z":"ㄨㄢˇ"},{"c":"琦","z":"ㄑㄧˊ"}],"note":""},{"num":"2","name":"林佑芸","zy":[{"c":"林","z":"ㄌㄧㄣˊ"},{"c":"佑","z":"ㄧㄡˋ"},{"c":"芸","z":"ㄩㄣˊ"}],"note":""}],[{"num":"12","name":"李慕恩","zy":[{"c":"李","z":"ㄌㄧˇ"},{"c":"慕","z":"ㄇㄨˋ"},{"c":"恩","z":"ㄣ"}],"note":""},{"num":"19","name":"柳語丞","zy":[{"c":"柳","z":"ㄌㄧㄡˇ"},{"c":"語","z":"ㄩˇ"},{"c":"丞","z":"ㄔㄥˊ"}],"note":""},{"num":"21","name":"蔡宛庭","zy":[{"c":"蔡","z":"ㄘㄞˋ"},{"c":"宛","z":"ㄨㄢˇ"},{"c":"庭","z":"ㄊㄧㄥˊ"}],"note":""},{"num":"5","name":"王弈蘋","zy":[{"c":"王","z":"ㄨㄤˊ"},{"c":"弈","z":"ㄧˋ"},{"c":"蘋","z":"ㄆㄧㄥˊ"}],"note":""},{"num":"7","name":"曾千瑀","zy":[{"c":"曾","z":"ㄗㄥ"},{"c":"千","z":"ㄑㄧㄢ"},{"c":"瑀","z":"ㄩˇ"}],"note":""},{"num":"8","name":"黃姮齊","zy":[{"c":"黃","z":"ㄏㄨㄤˊ"},{"c":"姮","z":"ㄏㄥˊ"},{"c":"齊","z":"ㄑㄧˊ"}],"note":""}],[{"num":"3","name":"賀顯童","zy":[{"c":"賀","z":"ㄏㄜˋ"},{"c":"顯","z":"ㄒㄧㄢˇ"},{"c":"童","z":"ㄊㄨㄥˊ"}],"note":""},{"num":"31","name":"曾喬韵","zy":[{"c":"曾","z":"ㄗㄥ"},{"c":"喬","z":"ㄑㄧㄠˊ"},{"c":"韵","z":"ㄩㄣˋ"}],"note":""},{"num":"32","name":"趙晨雩","zy":[{"c":"趙","z":"ㄓㄠˋ"},{"c":"晨","z":"ㄔㄣˊ"},{"c":"雩","z":"ㄩˊ"}],"note":""},null,{"num":"26","name":"王子庭","zy":[{"c":"王","z":"ㄨㄤˊ"},{"c":"子","z":"ㄗˇ"},{"c":"庭","z":"ㄊㄧㄥˊ"}],"note":""},{"num":"23","name":"韋霈瑜","zy":[{"c":"韋","z":"ㄨㄟˊ"},{"c":"霈","z":"ㄆㄟˋ"},{"c":"瑜","z":"ㄩˊ"}],"note":""}],[{"num":"4","name":"李北甄","zy":[{"c":"李","z":"ㄌㄧˇ"},{"c":"北","z":"ㄅㄟˇ"},{"c":"甄","z":"ㄓㄣ"}],"note":""},{"num":"16","name":"李雅恩","zy":[{"c":"李","z":"ㄌㄧˇ"},{"c":"雅","z":"ㄧㄚˇ"},{"c":"恩","z":"ㄣ"}],"note":""},{"num":"1","name":"劉婕安","zy":[{"c":"劉","z":"ㄌㄧㄡˊ"},{"c":"婕","z":"ㄐㄧㄝˊ"},{"c":"安","z":"ㄢ"}],"note":""},{"num":"11","name":"樓以晨","zy":[{"c":"樓","z":"ㄌㄡˊ"},{"c":"以","z":"ㄧˇ"},{"c":"晨","z":"ㄔㄣˊ"}],"note":""},{"num":"27","name":"林毓煊","zy":[{"c":"林","z":"ㄌㄧㄣˊ"},{"c":"毓","z":"ㄩˋ"},{"c":"煊","z":"ㄒㄩㄢ"}],"note":""},{"num":"24","name":"胡湘翎","zy":[{"c":"胡","z":"ㄏㄨˊ"},{"c":"湘","z":"ㄒㄧㄤ"},{"c":"翎","z":"ㄌㄧㄥˊ"}],"note":""}]]}};
+
+    // 狀態管理
+    let currentClassId = '206';
+    let isFlipped = false;
+    let showAllZy = false;
+    let searchQuery = '';
+    let pinnedKey = null;
+
+    // DOM 參照
+    const boardEl = document.getElementById('board');
+    const badgeEl = document.getElementById('currentClassBadge');
+    const tabBtns = document.querySelectorAll('.tab-btn');
+    const searchInput = document.getElementById('searchInput');
+    const searchClear = document.getElementById('searchClear');
+    const toggleAllZyBtn = document.getElementById('toggleAllZyBtn');
+    const flipViewBtn = document.getElementById('flipViewBtn');
+    const randomPickBtn = document.getElementById('randomPickBtn');
+    const printBtn = document.getElementById('printBtn');
+    const pickerBanner = document.getElementById('pickerBanner');
+    const pickerStudent = document.getElementById('pickerStudent');
+    const pickerZy = document.getElementById('pickerZy');
+    const closePickerBtn = document.getElementById('closePickerBtn');
+
+    /**
+     * HTML 特殊字元跳脫，確保渲染安全
+     */
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    /**
+     * 渲染目前班級的座位表與講台方向
+     */
+    function renderBoard() {
+      try {
+        const cls = CLASSES_DATA[currentClassId];
+        if (!cls) return;
+
+        document.body.className = cls.theme + (showAllZy ? ' show-all-zy' : '');
+        badgeEl.textContent = `${cls.label}・${cls.count} 人`;
+
+        tabBtns.forEach(btn => {
+          const active = btn.dataset.class === currentClassId;
+          btn.classList.toggle('active', active);
+          btn.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
+
+        const rawRows = cls.rows;
+        const displayRows = isFlipped
+          ? [...rawRows].reverse().map(row => [...row].reverse())
+          : rawRows;
+
+        const colLabels = isFlipped
+          ? ['第6排', '第5排', '第4排', '第3排', '第2排', '第1排']
+          : ['第1排', '第2排', '第3排', '第4排', '第5排', '第6排'];
+
+        const q = searchQuery.trim().toLowerCase();
+
+        const colHeaderHtml = `
+          <div class="col-headers ${isFlipped ? 'top-pos' : ''}">
+            ${colLabels.map(l => `<div class="col-label">${l}</div>`).join('')}
+          </div>
+        `;
+
+        const podiumTopHtml = isFlipped
+          ? `<div class="podium-bar podium-top"><div class="podium-pill">講 台 ／ 黑 板</div></div>`
+          : '';
+
+        const podiumBottomHtml = !isFlipped
+          ? `<div class="podium-bar podium-bottom"><div class="podium-pill">講 台 ／ 黑 板</div></div>`
+          : '';
+
+        let seatsHtml = '';
+        displayRows.forEach((row, rIdx) => {
+          row.forEach((student, cIdx) => {
+            if (!student) {
+              seatsHtml += `<div class="seat empty" aria-label="空位"></div>`;
+              return;
+            }
+
+            const seatKey = `${currentClassId}-${student.num}-${student.name}`;
+            const fullZyText = student.zy.map(item => item.z).join(' ');
+            const searchTarget = `${student.num} ${student.name} ${fullZyText}`.toLowerCase();
+
+            let matchClass = '';
+            if (q) {
+              matchClass = searchTarget.includes(q) ? 'matched' : 'dimmed';
+            }
+
+            const posClasses = [];
+            if (rIdx === 0) posClasses.push('tooltip-bottom');
+            if (cIdx === 0) posClasses.push('edge-left');
+            if (cIdx === 5) posClasses.push('edge-right');
+            if (pinnedKey === seatKey) posClasses.push('pinned');
+
+            const tooltipPairs = student.zy.map(item => `
+              <div class="zy-pair">
+                <span class="zy-char">${escapeHtml(item.c)}</span>
+                <span class="zy-bopomofo">${escapeHtml(item.z)}</span>
+              </div>
+            `).join('');
+
+            const noteHtml = student.note
+              ? `<div class="zy-note">註：${escapeHtml(student.note)}</div>`
+              : '';
+
+            seatsHtml += `
+              <div
+                class="seat occupied ${matchClass} ${posClasses.join(' ')}"
+                tabindex="0"
+                data-key="${escapeHtml(seatKey)}"
+                aria-label="${escapeHtml(student.num)}號 ${escapeHtml(student.name)}，注音 ${escapeHtml(fullZyText)}"
+              >
+                <span class="seat-num">${escapeHtml(student.num)}</span>
+                <div class="seat-name">${escapeHtml(student.name)}</div>
+                <div class="inline-zy">${escapeHtml(fullZyText)}</div>
+                <div class="zy-tooltip" role="tooltip">
+                  <div class="zy-chars">${tooltipPairs}</div>
+                  ${noteHtml}
+                </div>
+              </div>
+            `;
+          });
+        });
+
+        boardEl.innerHTML = `
+          ${podiumTopHtml}
+          ${isFlipped ? colHeaderHtml : ''}
+          <div class="seat-grid">${seatsHtml}</div>
+          ${!isFlipped ? colHeaderHtml : ''}
+          ${podiumBottomHtml}
+        `;
+
+        // 綁定點擊固定／切換浮動注音（方便手機與平板操作）
+        boardEl.querySelectorAll('.seat.occupied').forEach(seatEl => {
+          seatEl.addEventListener('click', e => {
+            e.stopPropagation();
+            const key = seatEl.dataset.key;
+            if (pinnedKey === key) {
+              pinnedKey = null;
+              seatEl.classList.remove('pinned');
+            } else {
+              boardEl.querySelectorAll('.seat.pinned').forEach(el => el.classList.remove('pinned'));
+              pinnedKey = key;
+              seatEl.classList.add('pinned');
+            }
+          });
+        });
+      } catch (err) {
+        console.error('渲染座位表時發生錯誤：', err);
+      }
+    }
+
+    // 點擊空白處關閉固定的浮動注音框
+    document.addEventListener('click', () => {
+      if (pinnedKey) {
+        pinnedKey = null;
+        boardEl.querySelectorAll('.seat.pinned').forEach(el => el.classList.remove('pinned'));
+      }
+    });
+
+    // 班級切換分頁事件
+    tabBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentClassId = btn.dataset.class;
+        pinnedKey = null;
+        pickerBanner.classList.remove('visible');
+        renderBoard();
+      });
+    });
+
+    // 即時搜尋（座號、姓名、注音）
+    searchInput.addEventListener('input', () => {
+      searchQuery = searchInput.value;
+      searchClear.classList.toggle('visible', searchQuery.length > 0);
+      renderBoard();
+    });
+
+    searchClear.addEventListener('click', () => {
+      searchInput.value = '';
+      searchQuery = '';
+      searchClear.classList.remove('visible');
+      renderBoard();
+      searchInput.focus();
+    });
+
+    // 常駐顯示注音切換
+    toggleAllZyBtn.addEventListener('click', () => {
+      showAllZy = !showAllZy;
+      toggleAllZyBtn.classList.toggle('active', showAllZy);
+      toggleAllZyBtn.textContent = showAllZy ? '🔤 隱藏常駐注音' : '🔤 常駐顯示注音';
+      document.body.classList.toggle('show-all-zy', showAllZy);
+    });
+
+    // 180° 翻轉視角切換
+    flipViewBtn.addEventListener('click', () => {
+      isFlipped = !isFlipped;
+      flipViewBtn.classList.toggle('active', isFlipped);
+      flipViewBtn.textContent = isFlipped ? '🔄 還原原始視角' : '🔄 翻轉視角（講台在上／在下）';
+      renderBoard();
+    });
+
+    // 隨機點名功能
+    randomPickBtn.addEventListener('click', () => {
+      const cls = CLASSES_DATA[currentClassId];
+      const students = cls.rows.flat().filter(Boolean);
+      if (!students.length) return;
+
+      const chosen = students[Math.floor(Math.random() * students.length)];
+      const seatKey = `${currentClassId}-${chosen.num}-${chosen.name}`;
+      const fullZy = chosen.zy.map(item => item.z).join('　');
+
+      pickerStudent.textContent = `${chosen.num} 號　${chosen.name}`;
+      pickerZy.textContent = fullZy;
+      pickerBanner.classList.add('visible');
+
+      boardEl.querySelectorAll('.seat.picked, .seat.pinned').forEach(el => {
+        el.classList.remove('picked', 'pinned');
+      });
+      pinnedKey = seatKey;
+
+      const targetSeat = boardEl.querySelector(`.seat[data-key="${CSS.escape(seatKey)}"]`);
+      if (targetSeat) {
+        targetSeat.classList.add('picked', 'pinned');
+        targetSeat.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    });
+
+    closePickerBtn.addEventListener('click', () => {
+      pickerBanner.classList.remove('visible');
+      pinnedKey = null;
+      boardEl.querySelectorAll('.seat.picked, .seat.pinned').forEach(el => {
+        el.classList.remove('picked', 'pinned');
+      });
+    });
+
+    // 列印本班
+    printBtn.addEventListener('click', () => window.print());
+
+    // 初始渲染
+    renderBoard();
+  </script>
+</body>
+</html>
