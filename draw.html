@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>115-1 課堂隨機抽籤系統</title>
+<script src="https://cdn.jsdelivr.net/npm/pinyin-pro@3.26.0/dist/index.js"></script>
 <style>
   :root {
     --bg: #f3f6fb;
@@ -478,6 +479,49 @@
     line-height: 1.15;
     letter-spacing: 0.04em;
   }
+  .zhuyin-name {
+    display: inline-flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: flex-end;
+    gap: 0.08em;
+  }
+  .zhuyin-char {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    line-height: 1.1;
+  }
+  .zhuyin-rt {
+    font-size: clamp(1rem, 2.2vw, 1.75rem);
+    font-weight: 800;
+    color: #b45309;
+    background: rgba(255, 255, 255, 0.82);
+    border: 1px solid rgba(245, 158, 11, 0.3);
+    border-radius: 999px;
+    padding: 2px 10px;
+    margin-bottom: 8px;
+    line-height: 1.25;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+    box-shadow: 0 3px 10px rgba(180, 83, 9, 0.1);
+    animation: zhuyinFloat 2.4s ease-in-out infinite;
+  }
+  .display-box.rolling .zhuyin-rt {
+    color: var(--primary);
+    border-color: rgba(37, 99, 235, 0.25);
+    box-shadow: none;
+    animation: none;
+  }
+  .multi-card .zhuyin-rt {
+    font-size: 0.85rem;
+    padding: 1px 7px;
+    margin-bottom: 4px;
+  }
+  @keyframes zhuyinFloat {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-7px); }
+  }
   @keyframes popIn {
     0% { transform: scale(0.84); opacity: 0.5; }
     65% { transform: scale(1.05); }
@@ -924,6 +968,70 @@
     line-height: 1.55;
   }
 
+
+  /* Edit Roster Modal */
+  .edit-add-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .edit-add-row input {
+    flex: 1;
+    padding: 10px 14px;
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    outline: none;
+  }
+  .edit-add-row input:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+  }
+  .edit-roster-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+    max-height: 46vh;
+    overflow-y: auto;
+    padding: 2px;
+  }
+  .edit-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px 6px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .edit-chip.is-added {
+    background: var(--primary-soft);
+    border-color: #93c5fd;
+    color: var(--primary);
+  }
+  .edit-chip-del {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(15, 23, 42, 0.08);
+    color: var(--text-muted);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.75rem;
+    line-height: 1;
+    transition: all 0.15s;
+  }
+  .edit-chip-del:hover {
+    background: var(--danger);
+    color: #fff;
+  }
+
   /* Toast */
   #toast {
     position: fixed;
@@ -1062,6 +1170,13 @@
                 <button class="seg-btn" data-mode="repeat">可重複</button>
               </div>
             </div>
+            <div class="setting-group">
+              <span class="setting-label">浮動注音</span>
+              <div class="seg-control" id="zhuyinControl">
+                <button class="seg-btn active" data-zhuyin="on">開啟</button>
+                <button class="seg-btn" data-zhuyin="off">關閉</button>
+              </div>
+            </div>
           </div>
         </div>
       </section>
@@ -1080,7 +1195,10 @@
         <div class="panel-card">
           <div class="panel-head">
             <h3>👥 本組名單狀態</h3>
-            <span style="font-size:0.8rem;color:var(--text-muted);" id="rosterCountText"></span>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span style="font-size:0.8rem;color:var(--text-muted);" id="rosterCountText"></span>
+              <button class="btn btn-secondary btn-sm" id="openEditRosterBtn" title="新增或刪除本組名單成員">✏️ 編輯名單</button>
+            </div>
           </div>
           <div class="panel-note">不重複模式下，點擊姓名可手動標記「已抽／缺席排除」。</div>
           <div class="roster-grid" id="rosterGrid"></div>
@@ -1166,6 +1284,31 @@
     </div>
   </div>
 </div>
+
+<!-- ==================== EDIT ROSTER MODAL ==================== -->
+<div id="editRosterModal" class="modal-backdrop hidden">
+  <div class="modal modal-sm">
+    <div class="modal-header">
+      <h3 id="editRosterTitle">✏️ 編輯名單</h3>
+      <button class="icon-btn" id="closeEditRosterX" style="font-size:1.3rem;">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="edit-add-row">
+        <input type="text" id="editAddNameInput" placeholder="輸入姓名加入（可用空白或逗號一次加入多位）">
+        <button type="button" class="btn btn-primary" id="editAddNameBtn">＋ 加入</button>
+      </div>
+      <div class="field-hint">點擊姓名右側的「✕」即可從本組刪除；修改會自動儲存在此裝置，並同步包含在專屬連結中。</div>
+      <div class="edit-roster-list" id="editRosterList"></div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-danger-soft btn-sm hidden" id="restoreRosterBtn">↺ 還原原始名單</button>
+      <div style="margin-left:auto;">
+        <button type="button" class="btn btn-primary" id="closeEditRosterBtn">完成</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 
 <script>
 /* ==================== ENCRYPTED PAYLOAD ==================== */
@@ -1334,11 +1477,13 @@ const STORAGE_PWD_LOCAL = 'kghs_1151_pwd_local';
 const STORAGE_PWD_SESSION = 'kghs_1151_pwd_session';
 const STORAGE_PINNED = 'kghs_1151_pinned_v1';
 const STORAGE_CUSTOM = 'kghs_1151_custom_v1';
+const STORAGE_EDITS = 'kghs_1151_edits_v1';
 
 let ALL_GROUPS = {};        // id -> { id, category, badge, badgeClass, title, type, items: [{id, name, sub, label}] }
 let BUILTIN_BY_CAT = { g1cls: [], g2cls: [], g3cls: [], g1el: [], g3el: [] };
 let pinnedIds = [];         // persisted in localStorage
 let customGroups = [];      // persisted in localStorage: [{ id, title, names: [...] }]
+let groupEdits = {};        // persisted in localStorage: groupId -> { added: [{id, name, sub, label}], removed: [itemId] }
 
 // Session-only state (NEVER persisted to localStorage!)
 let sessionDrawn = {};      // groupId -> [{ itemId, item }]
@@ -1376,6 +1521,30 @@ function saveCustom() {
   localStorage.setItem(STORAGE_CUSTOM, JSON.stringify(customGroups));
 }
 
+function saveGroupEdits() {
+  localStorage.setItem(STORAGE_EDITS, JSON.stringify(groupEdits));
+}
+
+function applyGroupEdits(groupId) {
+  const g = ALL_GROUPS[groupId];
+  if (!g || g.type === 'custom' || !g.origItems) return;
+  const ed = groupEdits[groupId];
+  if (!ed) {
+    g.items = g.origItems.slice();
+    return;
+  }
+  const remSet = new Set(ed.removed || []);
+  const base = g.origItems.filter(it => !remSet.has(it.id));
+  const added = (ed.added || []).map(a => ({
+    id: a.id,
+    name: a.name,
+    sub: a.sub || `${g.title} · 新增`,
+    label: a.label || a.name,
+    isAdded: true
+  }));
+  g.items = base.concat(added);
+}
+
 function toBase64Url(str) {
   const bytes = new TextEncoder().encode(str);
   let bin = '';
@@ -1401,6 +1570,20 @@ function buildPersonalShareUrl() {
   if (customGroups.length > 0) {
     const compact = customGroups.map(cg => [cg.title, cg.names]);
     params.set('c', toBase64Url(JSON.stringify(compact)));
+  }
+  const editKeys = Object.keys(groupEdits).filter(k => {
+    const ed = groupEdits[k];
+    return ed && ((ed.added && ed.added.length) || (ed.removed && ed.removed.length));
+  });
+  if (editKeys.length > 0) {
+    const compactEdits = {};
+    editKeys.forEach(k => {
+      compactEdits[k] = [
+        (groupEdits[k].added || []).map(a => a.name),
+        groupEdits[k].removed || []
+      ];
+    });
+    params.set('e', toBase64Url(JSON.stringify(compactEdits)));
   }
   const qs = params.toString();
   return qs ? `${base}?${qs}` : base;
@@ -1519,6 +1702,41 @@ function loadUserPrefs() {
     } catch {}
   }
 
+  try {
+    const ed = JSON.parse(localStorage.getItem(STORAGE_EDITS) || '{}');
+    if (ed && typeof ed === 'object' && !Array.isArray(ed)) {
+      groupEdits = ed;
+    }
+  } catch { groupEdits = {}; }
+
+  if (params.has('e')) {
+    try {
+      const decodedEd = JSON.parse(fromBase64Url(params.get('e')));
+      if (decodedEd && typeof decodedEd === 'object') {
+        Object.keys(decodedEd).forEach(gid => {
+          const entry = decodedEd[gid];
+          const g = ALL_GROUPS[gid];
+          if (g && Array.isArray(entry)) {
+            const addedNames = Array.isArray(entry[0]) ? entry[0] : [];
+            const removedIds = Array.isArray(entry[1]) ? entry[1] : [];
+            groupEdits[gid] = {
+              added: addedNames.map((n, i) => ({
+                id: `add_url_${i}_${n}`,
+                name: String(n).trim(),
+                sub: `${g.title} · 新增`,
+                label: String(n).trim()
+              })).filter(x => x.name),
+              removed: removedIds.map(String)
+            };
+          }
+        });
+        saveGroupEdits();
+      }
+    } catch {}
+  }
+
+  Object.keys(groupEdits).forEach(applyGroupEdits);
+
   if (loadedFromUrl) {
     const total = getMyHomeGroupIds().length;
     if (total > 0) {
@@ -1561,7 +1779,7 @@ function buildBuiltinGroups(raw) {
       sub: `${cls} 班 · ${pad2(seat)} 號`,
       label: `${pad2(seat)} ${name}`
     }));
-    ALL_GROUPS[id] = { id, category: cat, badge, badgeClass, title: `${cls} 班`, type: 'class', items };
+    ALL_GROUPS[id] = { id, category: cat, badge, badgeClass, title: `${cls} 班`, type: 'class', items, origItems: items.slice() };
     BUILTIN_BY_CAT[cat].push(id);
   });
 
@@ -1574,7 +1792,7 @@ function buildBuiltinGroups(raw) {
       sub: `${cls} 班 · ${pad2(seat)} 號`,
       label: `${cls}-${pad2(seat)} ${name}`
     }));
-    ALL_GROUPS[id] = { id, category: 'g1el', badge: '高一多元選修', badgeClass: 'tag-g1el', title: course, type: 'elective', items };
+    ALL_GROUPS[id] = { id, category: 'g1el', badge: '高一多元選修', badgeClass: 'tag-g1el', title: course, type: 'elective', items, origItems: items.slice() };
     BUILTIN_BY_CAT.g1el.push(id);
   });
 
@@ -1587,7 +1805,7 @@ function buildBuiltinGroups(raw) {
       sub: `${cls} 班 · ${pad2(seat)} 號`,
       label: `${cls}-${pad2(seat)} ${name}`
     }));
-    ALL_GROUPS[id] = { id, category: 'g3el', badge: '高三多元選修', badgeClass: 'tag-g3el', title: course, type: 'elective', items };
+    ALL_GROUPS[id] = { id, category: 'g3el', badge: '高三多元選修', badgeClass: 'tag-g3el', title: course, type: 'elective', items, origItems: items.slice() };
     BUILTIN_BY_CAT.g3el.push(id);
   });
 }
@@ -1904,17 +2122,111 @@ function renderPickerState() {
   });
 }
 
+
+let showZhuyin = true;
+let lastRenderedItems = null;
+let lastRenderedIsFinal = true;
+
+const ZHUYIN_INITIALS = {
+  b:'ㄅ', p:'ㄆ', m:'ㄇ', f:'ㄈ', d:'ㄉ', t:'ㄊ', n:'ㄋ', l:'ㄌ',
+  g:'ㄍ', k:'ㄎ', h:'ㄏ', j:'ㄐ', q:'ㄑ', x:'ㄒ',
+  zh:'ㄓ', ch:'ㄔ', sh:'ㄕ', r:'ㄖ', z:'ㄗ', c:'ㄘ', s:'ㄙ'
+};
+const ZHUYIN_FINALS = {
+  a:'ㄚ', o:'ㄛ', e:'ㄜ', eh:'ㄝ', ai:'ㄞ', ei:'ㄟ', ao:'ㄠ', ou:'ㄡ',
+  an:'ㄢ', en:'ㄣ', ang:'ㄤ', eng:'ㄥ', er:'ㄦ',
+  i:'ㄧ', ia:'ㄧㄚ', io:'ㄧㄛ', ie:'ㄧㄝ', iai:'ㄧㄞ', iao:'ㄧㄠ', iu:'ㄧㄡ', iou:'ㄧㄡ',
+  ian:'ㄧㄢ', in:'ㄧㄣ', iang:'ㄧㄤ', ing:'ㄧㄥ',
+  u:'ㄨ', ua:'ㄨㄚ', uo:'ㄨㄛ', uai:'ㄨㄞ', ui:'ㄨㄟ', uei:'ㄨㄟ',
+  uan:'ㄨㄢ', un:'ㄨㄣ', uen:'ㄨㄣ', uang:'ㄨㄤ', ueng:'ㄨㄥ', ong:'ㄨㄥ',
+  v:'ㄩ', ve:'ㄩㄝ', van:'ㄩㄢ', vn:'ㄩㄣ', iong:'ㄩㄥ'
+};
+const ZHUYIN_TONES = { '1':'', '2':'ˊ', '3':'ˇ', '4':'ˋ', '5':'˙', '0':'˙' };
+
+function pinyinSyllableToZhuyin(py) {
+  if (!py) return '';
+  let s = py.toLowerCase().trim().replace(/ü/g, 'v');
+  const m = s.match(/^([a-z]+)([0-5]?)$/);
+  if (!m) return '';
+  let body = m[1];
+  const toneNum = m[2] || '1';
+  const tone = ZHUYIN_TONES[toneNum] ?? '';
+
+  if (body === 'yi') body = 'i';
+  else if (body === 'yin') body = 'in';
+  else if (body === 'ying') body = 'ing';
+  else if (body === 'yu') body = 'v';
+  else if (body === 'yue') body = 've';
+  else if (body === 'yuan') body = 'van';
+  else if (body === 'yun') body = 'vn';
+  else if (body === 'yong') body = 'iong';
+  else if (body.startsWith('y')) body = 'i' + body.slice(1);
+  else if (body === 'wu') body = 'u';
+  else if (body.startsWith('w')) body = 'u' + body.slice(1);
+
+  let init = '';
+  let rest = body;
+  for (const k of ['zh', 'ch', 'sh']) {
+    if (body.startsWith(k)) { init = ZHUYIN_INITIALS[k]; rest = body.slice(2); break; }
+  }
+  if (!init && ZHUYIN_INITIALS[body[0]]) {
+    init = ZHUYIN_INITIALS[body[0]];
+    rest = body.slice(1);
+  }
+
+  if (rest === 'i' && ['ㄓ','ㄔ','ㄕ','ㄖ','ㄗ','ㄘ','ㄙ'].includes(init)) {
+    rest = '';
+  }
+  if (['ㄐ','ㄑ','ㄒ'].includes(init) && rest.startsWith('u')) {
+    rest = 'v' + rest.slice(1);
+  }
+
+  const fin = rest ? (ZHUYIN_FINALS[rest] || '') : '';
+  const zh = init + fin;
+  if (!zh) return '';
+  return tone === '˙' ? ('˙' + zh) : (zh + tone);
+}
+
+function renderNameHtml(name) {
+  if (!showZhuyin || !window.pinyinPro || typeof window.pinyinPro.pinyin !== 'function') {
+    return escapeHtml(name);
+  }
+  const chars = Array.from(name);
+  let pyArr = [];
+  try {
+    pyArr = window.pinyinPro.pinyin(name, {
+      type: 'array',
+      toneType: 'num',
+      v: true,
+      mode: 'surname'
+    });
+  } catch (e) {
+    return escapeHtml(name);
+  }
+  return '<span class="zhuyin-name">' + chars.map((ch, idx) => {
+    const isHan = /[\u3400-\u9FFF\uF900-\uFAFF]/.test(ch);
+    const zh = isHan ? pinyinSyllableToZhuyin(pyArr[idx] || '') : '';
+    const delay = (idx * 0.22).toFixed(2);
+    if (!zh) {
+      return `<span class="zhuyin-char"><span>${escapeHtml(ch)}</span></span>`;
+    }
+    return `<span class="zhuyin-char"><span class="zhuyin-rt" style="animation-delay:${delay}s">${escapeHtml(zh)}</span><span>${escapeHtml(ch)}</span></span>`;
+  }).join('') + '</span>';
+}
+
 function renderStageItems(items, isFinal) {
   const box = $('displayBox');
   box.classList.toggle('rolling', !isFinal);
   box.classList.toggle('winner-pop', isFinal);
 
+  lastRenderedItems = items;
+  lastRenderedIsFinal = isFinal;
   if (items.length === 1) {
     const it = items[0];
     box.innerHTML = `
       <div class="${isFinal ? 'pop-anim' : ''}">
         <div class="single-sub">${escapeHtml(it.sub)}</div>
-        <div class="single-name">${escapeHtml(it.name)}</div>
+        <div class="single-name">${renderNameHtml(it.name)}</div>
       </div>
     `;
   } else {
@@ -1923,7 +2235,7 @@ function renderStageItems(items, isFinal) {
         ${items.map(it => `
           <div class="multi-card">
             <div class="m-sub">${escapeHtml(it.sub)}</div>
-            <div class="m-name">${escapeHtml(it.name)}</div>
+            <div class="m-name">${renderNameHtml(it.name)}</div>
           </div>
         `).join('')}
       </div>
@@ -2211,6 +2523,16 @@ $('countControl').addEventListener('click', (e) => {
   $('countControl').querySelectorAll('.seg-btn').forEach(b => b.classList.toggle('active', b === btn));
 });
 
+$('zhuyinControl').addEventListener('click', (e) => {
+  const btn = e.target.closest('.seg-btn');
+  if (!btn) return;
+  showZhuyin = btn.dataset.zhuyin === 'on';
+  $('zhuyinControl').querySelectorAll('.seg-btn').forEach(b => b.classList.toggle('active', b === btn));
+  if (lastRenderedItems && lastRenderedItems.length) {
+    renderStageItems(lastRenderedItems, lastRenderedIsFinal);
+  }
+});
+
 $('modeControl').addEventListener('click', (e) => {
   const btn = e.target.closest('.seg-btn');
   if (!btn || isRolling) return;
@@ -2306,6 +2628,169 @@ window.addEventListener('DOMContentLoaded', () => {
     sessionStorage.removeItem(STORAGE_PWD_SESSION);
   }
 });
+
+/* ==================== EDIT ROSTER MODAL ==================== */
+function openEditRosterModal() {
+  if (!currentGroupId || !ALL_GROUPS[currentGroupId] || isRolling) return;
+  const g = ALL_GROUPS[currentGroupId];
+  $('editRosterTitle').textContent = `✏️ 編輯名單：${g.title}`;
+  $('editAddNameInput').value = '';
+  renderEditRosterList();
+  $('editRosterModal').classList.remove('hidden');
+  setTimeout(() => $('editAddNameInput').focus(), 60);
+}
+
+function closeEditRosterModal() {
+  $('editRosterModal').classList.add('hidden');
+}
+
+function renderEditRosterList() {
+  const g = ALL_GROUPS[currentGroupId];
+  if (!g) return;
+  const listEl = $('editRosterList');
+  listEl.innerHTML = '';
+
+  const hasEdits = g.type !== 'custom' && groupEdits[currentGroupId] &&
+    ((groupEdits[currentGroupId].added && groupEdits[currentGroupId].added.length > 0) ||
+     (groupEdits[currentGroupId].removed && groupEdits[currentGroupId].removed.length > 0));
+  $('restoreRosterBtn').classList.toggle('hidden', !hasEdits);
+
+  if (g.items.length === 0) {
+    listEl.innerHTML = '<div class="history-empty" style="width:100%;">目前名單為空，請從上方輸入姓名加入</div>';
+    return;
+  }
+
+  g.items.forEach(item => {
+    const chip = document.createElement('div');
+    chip.className = `edit-chip${item.isAdded ? ' is-added' : ''}`;
+    const span = document.createElement('span');
+    span.textContent = item.label;
+    const delBtn = document.createElement('button');
+    delBtn.type = 'button';
+    delBtn.className = 'edit-chip-del';
+    delBtn.textContent = '✕';
+    delBtn.title = `刪除 ${item.name}`;
+    delBtn.addEventListener('click', () => deleteItemFromCurrentGroup(item.id));
+    chip.appendChild(span);
+    chip.appendChild(delBtn);
+    listEl.appendChild(chip);
+  });
+}
+
+function addNamesToCurrentGroup() {
+  const g = ALL_GROUPS[currentGroupId];
+  if (!g) return;
+  const raw = $('editAddNameInput').value.trim();
+  if (!raw) {
+    showToast('請先輸入要加入的姓名');
+    $('editAddNameInput').focus();
+    return;
+  }
+  const names = raw.split(/[\s,，、;；\n]+/).map(s => s.trim()).filter(Boolean);
+  if (names.length === 0) return;
+
+  if (g.type === 'custom') {
+    const cg = customGroups.find(c => c.id === currentGroupId);
+    if (!cg) return;
+    cg.names.push(...names);
+    saveCustom();
+    registerCustomGroup(cg);
+  } else {
+    if (!groupEdits[currentGroupId]) groupEdits[currentGroupId] = { added: [], removed: [] };
+    const ed = groupEdits[currentGroupId];
+    const now = Date.now();
+    names.forEach((name, idx) => {
+      ed.added.push({
+        id: `add_${now}_${idx}_${Math.random().toString(36).slice(2, 6)}`,
+        name,
+        sub: `${g.title} · 新增`,
+        label: name
+      });
+    });
+    saveGroupEdits();
+    applyGroupEdits(currentGroupId);
+  }
+
+  $('editAddNameInput').value = '';
+  $('editAddNameInput').focus();
+  syncBrowserUrl();
+  renderEditRosterList();
+  renderPickerState();
+  renderHome();
+  showToast(`已加入 ${names.length} 位成員`);
+}
+
+function deleteItemFromCurrentGroup(itemId) {
+  const g = ALL_GROUPS[currentGroupId];
+  if (!g) return;
+  const target = g.items.find(it => it.id === itemId);
+  if (!target) return;
+
+  if (g.type === 'custom') {
+    const cg = customGroups.find(c => c.id === currentGroupId);
+    if (!cg) return;
+    const idx = g.items.findIndex(it => it.id === itemId);
+    if (idx >= 0) cg.names.splice(idx, 1);
+    saveCustom();
+    registerCustomGroup(cg);
+  } else {
+    if (!groupEdits[currentGroupId]) groupEdits[currentGroupId] = { added: [], removed: [] };
+    const ed = groupEdits[currentGroupId];
+    const addedIdx = (ed.added || []).findIndex(a => a.id === itemId);
+    if (addedIdx >= 0) {
+      ed.added.splice(addedIdx, 1);
+    } else {
+      if (!ed.removed.includes(itemId)) ed.removed.push(itemId);
+    }
+    if (ed.added.length === 0 && ed.removed.length === 0) {
+      delete groupEdits[currentGroupId];
+    }
+    saveGroupEdits();
+    applyGroupEdits(currentGroupId);
+  }
+
+  if (sessionDrawn[currentGroupId]) {
+    sessionDrawn[currentGroupId] = sessionDrawn[currentGroupId].filter(x => x.id !== itemId);
+  }
+  syncBrowserUrl();
+  renderEditRosterList();
+  renderPickerState();
+  renderHome();
+  showToast(`已刪除「${target.name}」`);
+}
+
+function restoreDefaultRoster() {
+  const g = ALL_GROUPS[currentGroupId];
+  if (!g || g.type === 'custom') return;
+  delete groupEdits[currentGroupId];
+  saveGroupEdits();
+  applyGroupEdits(currentGroupId);
+  const validIds = new Set(ALL_GROUPS[currentGroupId].items.map(it => it.id));
+  if (sessionDrawn[currentGroupId]) {
+    sessionDrawn[currentGroupId] = sessionDrawn[currentGroupId].filter(x => validIds.has(x.id));
+  }
+  syncBrowserUrl();
+  renderEditRosterList();
+  renderPickerState();
+  renderHome();
+  showToast('已還原為原始預設名單');
+}
+
+$('openEditRosterBtn').addEventListener('click', openEditRosterModal);
+$('closeEditRosterX').addEventListener('click', closeEditRosterModal);
+$('closeEditRosterBtn').addEventListener('click', closeEditRosterModal);
+$('editAddNameBtn').addEventListener('click', addNamesToCurrentGroup);
+$('editAddNameInput').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    addNamesToCurrentGroup();
+  }
+});
+$('restoreRosterBtn').addEventListener('click', restoreDefaultRoster);
+$('editRosterModal').addEventListener('click', (e) => {
+  if (e.target === $('editRosterModal')) closeEditRosterModal();
+});
+
 </script>
 </body>
 </html>
