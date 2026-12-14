@@ -1610,14 +1610,14 @@
                 let bubbleZh = `底價 $${currentPrice}，誰要喊價？`;
                 if (q.isDemo) {
                     if (q.demoLabel === 'D1') {
-                        bidLine = `Demo 1! Starting at $${currentPrice}. Looks easy, right? Who wants it?`;
-                        bubbleZh = "示範題 1！看起來很簡單吧？誰要？";
+                        bidLine = `Demo 1! Starting at $${currentPrice}. Who wants to bid?`;
+                        bubbleZh = `示範題 1！底價 $${currentPrice}，誰要喊價？`;
                     } else if (q.demoLabel === 'D2') {
-                        bidLine = "Demo 2! Look closely! Any takers? Or is it a trap?";
-                        bubbleZh = "示範題 2！看仔細喔，還是這是陷阱？";
+                        bidLine = `Demo 2! Starting at $${currentPrice}. Any takers?`;
+                        bubbleZh = `示範題 2！底價 $${currentPrice}，有人要嗎？`;
                     } else if (q.demoLabel === 'D3') {
-                        bidLine = "Last demo! Cute cats, but is the grammar cute? Who wants to bid?";
-                        bubbleZh = "最後一題示範！貓很可愛，但文法對嗎？";
+                        bidLine = `Last demo! Starting at $${currentPrice}. Who wants to bid?`;
+                        bubbleZh = `最後一題示範！底價 $${currentPrice}，誰要喊價？`;
                     }
                 }
                 speakSequence([
@@ -1999,8 +1999,8 @@
                 <div style="border-top: 4px dashed #ccc; width: 100%; margin: 8px 0;"></div>
                 <div style="font-size: 2rem; color: #EA2027; margin-top: 10px; line-height: 1.25;">${q.notes}</div>
             `;
-            // 預設隱藏說明，待老師按下 Reveal (T) 後再顯示
-            noteBox.style.display = 'none';
+            // 售出並顯示對錯 (CORRECT / WRONG) 後直接顯示說明；若為流標 (PASSED) 則維持隱藏供 Unlucky Dog 搶答
+            noteBox.style.display = isSold ? 'block' : 'none';
             
             if(isWrongAction) { consecutiveWrongs++; if(consecutiveWrongs >= 3 && !isCrashActive) { isCrashTriggered = true; } }
             updateHpBars();
