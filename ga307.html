@@ -669,6 +669,32 @@
             justify-content: center;
             flex-wrap: wrap;
         }
+
+        /* 🎉 Demo Complete Reset Overlay */
+        #demo-reset-overlay {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(20, 20, 30, 0.9);
+            backdrop-filter: blur(5px);
+            z-index: 260;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        .demo-reset-card {
+            background: var(--card-bg);
+            border: 5px solid var(--dark);
+            border-radius: 30px;
+            box-shadow: 10px 10px 0 rgba(0,0,0,0.35);
+            padding: 32px 36px;
+            max-width: 600px;
+            width: 92%;
+            text-align: center;
+            animation: popIn 0.25s;
+        }
     </style>
 </head>
 <body>
@@ -704,7 +730,7 @@
                 <div class="setup-card">
                     <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
                         <button class="btn" style="padding: 9px 18px; font-size: 1rem;" onclick="downloadTemplate()">📄 Template</button>
-                        <button id="btn-load-csv" class="btn" style="padding: 9px 18px; font-size: 1rem;" onclick="document.getElementById('csvFile').click()">📂 Load CSV (已預載 20 題)</button>
+                        <button id="btn-load-csv" class="btn" style="padding: 9px 18px; font-size: 1rem;" onclick="document.getElementById('csvFile').click()">📂 Load CSV (已預載 3 Demo + 20 題)</button>
                         <button class="btn" style="padding: 9px 18px; font-size: 1rem;" onclick="printQuestions()">🖨️ Print PDF</button>
                         <input type="file" id="csvFile" accept=".csv" style="display:none" onchange="loadFile(this)">
                     </div>
@@ -735,7 +761,7 @@
 
                 <div class="stage">
                     <div class="q-card">
-                        <div style="position: absolute; top: -20px; left: 20px; background: var(--dark); color: white; padding: 5px 20px; border-radius: 20px; font-weight: bold;">Q <span id="q-curr">1</span></div>
+                        <div id="q-badge" style="position: absolute; top: -20px; left: 20px; background: var(--dark); color: white; padding: 5px 20px; border-radius: 20px; font-weight: bold;"><span id="q-curr">1</span></div>
                         <div class="sentence" id="q-text">Loading...</div>
                     </div>
                     
@@ -783,8 +809,8 @@
                 <div class="modal-title" id="modal-title" style="font-size: 3rem; font-weight: 900;">ROULETTE</div>
                 <img id="modal-art" class="modal-art" alt="Event">
                 <div id="modal-sub" style="font-size:1.5rem; margin-bottom:14px; width: 80%; text-align: center;">Spinning...</div>
-                <div id="unlucky-notes-area" class="notes-reveal" style="display:none;">
-                    <div style="font-size:1rem; color:#888;">CORRECTION</div>
+                <div id="unlucky-notes-area" class="notes-reveal" style="display:none;" onclick="toggleUnluckyNote()" title="Click or press T to reveal">
+                    <div style="font-size:1rem; color:#888;">CORRECTION (Click or Press T)</div>
                     <span id="unlucky-notes-text"></span>
                 </div>
                 
@@ -829,6 +855,18 @@
                         <button id="btn-confirm-normal" class="btn btn-green" style="font-size: 1.15rem;" onclick="confirmBuyDecision(false)">✅ (Enter / N) No, Normal Bid</button>
                         <button id="btn-confirm-allin" class="btn btn-primary" style="font-size: 1.15rem;" onclick="confirmBuyDecision(true)">🔥 (Y) Yes, All-In (x2)!</button>
                     </div>
+                </div>
+            </div>
+
+            <div id="demo-reset-overlay">
+                <div class="demo-reset-card">
+                    <div style="font-size: 4rem; margin-bottom: 6px;">🎉</div>
+                    <h2 style="font-size: 2.3rem; font-weight: 900; color: #0652DD; margin: 0 0 10px 0;">DEMO COMPLETE!</h2>
+                    <div id="demo-reset-msg" style="font-size: 1.35rem; font-weight: 800; color: var(--dark); line-height: 1.5; margin-bottom: 22px;">
+                        All teams' money has been reset to $2,000!<br>
+                        <span style="color: #009432;">Skills restored • Ready for Question 1!</span>
+                    </div>
+                    <button id="btn-start-real-game" class="btn btn-primary" style="font-size: 1.4rem; padding: 16px 36px;" onclick="startRealGameAfterDemo()">🚀 (Enter) START REAL GAME</button>
                 </div>
             </div>
 
@@ -1070,6 +1108,9 @@
 
         // --- Logic Data ---
         const DEFAULT_QUESTIONS = [
+            {"sentence": "My brother plays basketball after school every day.", "status": "O", "price": 200, "notes": "Correct! Third-person singular 'My brother' takes 'plays'.", "isDemo": true, "demoLabel": "D1"},
+            {"sentence": "She don't like eating vegetables for dinner.", "status": "X", "price": 200, "notes": "She DOESN'T like... (Use 'doesn't' with he/she/it.)", "isDemo": true, "demoLabel": "D2"},
+            {"sentence": "There is three cute cats sleeping on the sofa.", "status": "X", "price": 200, "notes": "There ARE three cute cats... (Plural noun 'cats' takes 'are'.)", "isDemo": true, "demoLabel": "D3"},
             {
                         "sentence": "The rumor that our math teacher is secretly a famous DJ spread across the school.",
                         "status": "O",
@@ -1270,7 +1311,7 @@
         function undo() {
             if (historyStack.length === 0) return;
             const state = historyStack.pop(); teams = state.teams; currentQ = state.currentQ; consecutiveWrongs = state.cw; isCrashActive = state.crash;
-            renderGame(); document.getElementById('result-overlay').style.display = 'none'; document.getElementById('modal-overlay').style.display = 'none'; document.getElementById('allin-confirm-overlay').style.display = 'none'; pendingBuyIdx = null;
+            renderGame(); document.getElementById('result-overlay').style.display = 'none'; document.getElementById('modal-overlay').style.display = 'none'; document.getElementById('allin-confirm-overlay').style.display = 'none'; document.getElementById('demo-reset-overlay').style.display = 'none'; pendingBuyIdx = null;
         }
 
         function toggleAllIn() {
@@ -1316,7 +1357,18 @@
 
             if (currentQ >= questions.length) { showEndScreen(); return; }
             const q = questions[currentQ];
-            document.getElementById('q-curr').innerText = `${currentQ + 1} / ${questions.length}`;
+            const qBadge = document.getElementById('q-badge');
+            if (q.isDemo) {
+                const demoTotal = questions.filter(item => item.isDemo).length;
+                const demoIdx = questions.slice(0, currentQ + 1).filter(item => item.isDemo).length;
+                document.getElementById('q-curr').innerText = `${q.demoLabel || ('D' + demoIdx)} / D${demoTotal} (DEMO)`;
+                if (qBadge) qBadge.style.background = '#0652DD';
+            } else {
+                const realTotal = questions.filter(item => !item.isDemo).length;
+                const realIdx = questions.slice(0, currentQ + 1).filter(item => !item.isDemo).length;
+                document.getElementById('q-curr').innerText = `Q ${realIdx} / ${realTotal}`;
+                if (qBadge) qBadge.style.background = 'var(--dark)';
+            }
             document.getElementById('q-text').innerText = q.sentence;
             
             // Set Price Input
@@ -1407,9 +1459,9 @@
                     clearInterval(timerInterval);
                     playSound('wrong'); // Timeout sound
                     
-                    // Special logic: If in Unlucky Dog mode (modal open), trigger WRONG
+                    // Special logic: If in Unlucky Dog mode (modal open), trigger WRONG without auto-revealing notes
                     if(document.getElementById('modal-overlay').style.display === 'flex') {
-                        judgeUnlucky(false);
+                        judgeUnlucky(false, false);
                     } else {
                         widgetHide(); // Normal game timeout
                     }
@@ -1639,9 +1691,10 @@
                         const phrase = getRandomPhrase('wrong'); setBubble(phrase.en, phrase.zh); speak(phrase.en, 1.0, 0.8); 
                     }
                     isWrongAction = true;
-                    // Scapegoat Condition: Not All-In, Not Crash, Team has capability
-                    if (!isAllIn && !isCrashActive && team.hasShifter) { 
-                        btnScapegoat.dataset.loss = paidAmount; 
+                    // Scapegoat Condition: Available whenever team still has the skill (including All-In & Market Crash)
+                    if (team.hasShifter) { 
+                        const totalLoss = isCrashActive ? (paidAmount + q.price) : paidAmount;
+                        btnScapegoat.dataset.loss = totalLoss; 
                         btnScapegoat.style.display = 'inline-flex'; 
                     }
                 }
@@ -1664,7 +1717,10 @@
         
         // --- 🎰 Lottery (Big Slot) ---
         function checkLotteryTrigger() {
-            if ((currentQ + 1) % 6 === 0) { showLotteryModal(); return true; }
+            const curr = questions[currentQ];
+            if (curr && curr.isDemo) return false;
+            const realCompleted = questions.slice(0, currentQ + 1).filter(q => !q.isDemo).length;
+            if (realCompleted > 0 && realCompleted % 6 === 0) { showLotteryModal(); return true; }
             return false;
         }
 
@@ -1786,7 +1842,40 @@
             document.getElementById('result-overlay').style.display = 'none';
             if (checkLotteryTrigger()) { } else { nextQuestionLogic(); }
         }
-        function nextQuestionLogic() { currentQ++; renderGame(); }
+        function nextQuestionLogic() {
+            const finishedQ = questions[currentQ];
+            const nextQ = questions[currentQ + 1];
+            if (finishedQ && finishedQ.isDemo && nextQ && !nextQ.isDemo) {
+                // Demo finished -> reset all teams' money, skills, and crash/all-in states
+                teams.forEach(t => {
+                    t.money = startMoneyAmount;
+                    t.hasShifter = true;
+                });
+                consecutiveWrongs = 0;
+                isCrashTriggered = false;
+                isCrashActive = false;
+                isAllInMode = false;
+                updateHpBars();
+                playSound('recover');
+                setAuctioneerArt('squad');
+                setBubble("Demo complete! Money reset!", "示範結束！金額已重置，正式開始！");
+                speak("Demo complete! All teams' money has been reset. Let's start the real game!");
+                document.getElementById('demo-reset-msg').innerHTML =
+                    `All teams' money has been reset to <strong>$${startMoneyAmount}</strong>!<br>` +
+                    `<span style="color: #009432;">Skills restored • Ready for Question 1!</span>`;
+                document.getElementById('demo-reset-overlay').style.display = 'flex';
+                document.getElementById('btn-start-real-game').focus();
+                return;
+            }
+            currentQ++;
+            renderGame();
+        }
+
+        function startRealGameAfterDemo() {
+            document.getElementById('demo-reset-overlay').style.display = 'none';
+            currentQ++;
+            renderGame();
+        }
 
         // --- HP Bar ---
         function initHpBars() {
@@ -1919,7 +2008,14 @@
             });
         }
 
-        function judgeUnlucky(isCorrect) {
+        function toggleUnluckyNote() {
+            const notesArea = document.getElementById('unlucky-notes-area');
+            if (notesArea && notesArea.style.display !== 'none') {
+                notesArea.classList.toggle('revealed-huge');
+            }
+        }
+
+        function judgeUnlucky(isCorrect, autoReveal = true) {
             document.getElementById('judgment-area').style.display = 'none';
             const sub = document.getElementById('modal-sub');
             const q = questions[currentQ];
@@ -1935,9 +2031,11 @@
                 sub.innerHTML += `<br><span style="color:#d63031; font-size:2rem; font-weight:bold;">WRONG! LOST MONEY!</span>`;
             }
             
-            // Auto Reveal Notes Huge
+            // Only auto-reveal notes when requested (not on countdown timeout)
             const notesArea = document.getElementById('unlucky-notes-area');
-            notesArea.classList.add('revealed-huge');
+            if (autoReveal) {
+                notesArea.classList.add('revealed-huge');
+            }
             
             updateHpBars();
             
@@ -1968,7 +2066,7 @@
         function printQuestions() {
             if (questions.length === 0) return alert("No questions."); 
             const tbody = document.querySelector('#print-table tbody'); tbody.innerHTML = '';
-            questions.forEach((q, i) => { const tr = document.createElement('tr'); tr.innerHTML = `<td>${i+1}</td><td>${q.sentence}</td><td>$${q.price}</td>`; tbody.appendChild(tr); }); 
+            let realNo = 0, demoNo = 0; questions.forEach((q) => { const label = q.isDemo ? (q.demoLabel || `D${++demoNo}`) : (++realNo); if (q.isDemo && q.demoLabel) demoNo++; const tr = document.createElement('tr'); tr.innerHTML = `<td>${label}</td><td>${q.sentence}</td><td>$${q.price}</td>`; tbody.appendChild(tr); }); 
             setTimeout(() => window.print(), 100);
         }
 
@@ -1980,18 +2078,23 @@
             }
 
             const key = event.key.toLowerCase();
+            const isDemoResetOpen = document.getElementById('demo-reset-overlay').style.display === 'flex';
             const isAllInConfirmOpen = document.getElementById('allin-confirm-overlay').style.display === 'flex';
             const isModalOpen = document.getElementById('modal-overlay').style.display === 'flex';
             const isResultOpen = document.getElementById('result-overlay').style.display === 'flex';
             const isCrashWarningOpen = document.getElementById('crash-warning-screen').style.display === 'flex';
             const isAuctionReady = document.getElementById('game-screen').classList.contains('active') &&
-                !isResultOpen && !isModalOpen && !isAllInConfirmOpen && !isCrashWarningOpen;
+                !isResultOpen && !isModalOpen && !isAllInConfirmOpen && !isCrashWarningOpen && !isDemoResetOpen;
 
             // Enter 鍵 - 預設按下目前螢幕上的主要按鈕
             if (event.key === 'Enter') {
                 event.preventDefault();
+                // 0. 示範結束重置畫面
+                if (isDemoResetOpen) {
+                    startRealGameAfterDemo();
+                }
                 // 1. 股災警告畫面
-                if (isCrashWarningOpen) {
+                else if (isCrashWarningOpen) {
                     enterCrashMode();
                 }
                 // 2. All-in Mode 確認視窗（預設：Normal Bid）
@@ -2057,7 +2160,9 @@
             // T 鍵 - Toggle Reveal
             else if (key === 't' && !event.ctrlKey && !event.altKey && !event.metaKey) {
                 event.preventDefault();
-                if (isResultOpen) {
+                if (isModalOpen && document.getElementById('unlucky-notes-area').style.display !== 'none') {
+                    toggleUnluckyNote();
+                } else if (isResultOpen) {
                     toggleNote();
                 }
             }
