@@ -669,6 +669,22 @@
             justify-content: center;
             flex-wrap: wrap;
         }
+        .allin-countdown-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            background: #EA2027;
+            color: #FFC312;
+            border: 3px solid var(--dark);
+            border-radius: 50px;
+            padding: 4px 18px;
+            font-size: 1.4rem;
+            font-weight: 900;
+            margin-bottom: 10px;
+            box-shadow: 3px 3px 0 rgba(0,0,0,0.2);
+            animation: pulse 0.5s infinite alternate;
+        }
 
         /* 🎉 Demo Complete Reset Overlay */
         #demo-reset-overlay {
@@ -695,6 +711,73 @@
             text-align: center;
             animation: popIn 0.25s;
         }
+
+        /* 📢 Rules Intro Overlay (方案 B) */
+        #rules-intro-overlay {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(20, 20, 30, 0.92);
+            backdrop-filter: blur(5px);
+            z-index: 270;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        .rules-intro-card {
+            background: var(--card-bg);
+            border: 5px solid var(--dark);
+            border-radius: 30px;
+            box-shadow: 10px 10px 0 rgba(0,0,0,0.35);
+            padding: 26px 34px;
+            max-width: 720px;
+            width: 94%;
+            text-align: center;
+            animation: popIn 0.25s;
+        }
+        .rules-list {
+            text-align: left;
+            background: #fff;
+            border: 3px dashed var(--dark);
+            border-radius: 18px;
+            padding: 16px 22px;
+            margin: 14px 0 20px 0;
+            font-size: 1.18rem;
+            font-weight: 700;
+            line-height: 1.55;
+            color: var(--dark);
+        }
+        .rules-list div { margin: 6px 0; }
+
+        /* 🔊 TTS Voice Controls */
+        .tts-controls {
+            display: flex;
+            gap: 6px;
+            margin-top: 10px;
+            width: 100%;
+            justify-content: center;
+        }
+        .tts-btn {
+            border: 2px solid var(--dark);
+            background: #fff;
+            color: var(--dark);
+            border-radius: 12px;
+            padding: 6px 10px;
+            font-size: 0.95rem;
+            font-weight: 800;
+            cursor: pointer;
+            box-shadow: 2px 2px 0 var(--dark);
+            transition: transform 0.1s, background 0.15s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 3px;
+        }
+        .tts-btn:hover { background: var(--primary); transform: translateY(-2px); }
+        .tts-btn:active { transform: translate(2px, 2px); box-shadow: none; }
+        .tts-btn.paused { background: #EA2027; color: #fff; }
     </style>
 </head>
 <body>
@@ -720,7 +803,7 @@
                     <circle class="timer-circle-bg" cx="50" cy="50" r="40"></circle>
                     <circle id="timer-progress" class="timer-circle-prog" cx="50" cy="50" r="40" stroke-dasharray="251.2" stroke-dashoffset="0"></circle>
                 </svg>
-                <input type="number" id="timer-input" class="timer-input" value="30" onfocus="pauseTimer()" onchange="resetTimerManual()">
+                <input type="number" id="timer-input" class="timer-input" value="20" onfocus="pauseTimer()" onchange="resetTimerManual()">
                 <button id="timer-toggle" class="timer-toggle" onclick="toggleTimer()">⏸</button>
             </div>
 
@@ -745,7 +828,7 @@
                         </div>
                         <div class="setup-field">
                             <label for="defaultTimer">⏳ Default Timer (sec)</label>
-                            <input type="number" id="defaultTimer" value="30">
+                            <input type="number" id="defaultTimer" value="20">
                         </div>
                     </div>
                     <button class="btn btn-primary" onclick="startGame()" style="width: 100%; padding: 12px 24px; font-size: 1.2rem;">🚀 (Enter) START GAME</button>
@@ -849,6 +932,7 @@
                     <div class="top-close-btn" style="top: -18px; right: -18px;" onclick="cancelBuyConfirm()">✕</div>
                     <img id="allin-confirm-art" class="allin-confirm-art" alt="All-in Mode">
                     <div class="allin-confirm-title">🔥 All-in Mode (Double Stakes)?</div>
+                    <div id="allin-countdown" class="allin-countdown-badge">⏳ 5s</div>
                     <div id="allin-confirm-msg" class="allin-confirm-msg">Do you want to use All-in Mode (Double Stakes)?</div>
                     <div id="allin-compare" class="allin-compare"></div>
                     <div class="allin-confirm-actions">
@@ -870,6 +954,15 @@
                 </div>
             </div>
 
+            <div id="rules-intro-overlay">
+                <div class="rules-intro-card">
+                    <div style="font-size: 3.2rem; margin-bottom: 4px;">🎤</div>
+                    <h2 style="font-size: 2.2rem; font-weight: 900; color: #EA2027; margin: 0 0 8px 0;">WELCOME TO GRAMMAR AUCTION!</h2>
+                    <div id="rules-intro-list" class="rules-list"></div>
+                    <button id="btn-rules-start" class="btn btn-primary" style="font-size: 1.35rem; padding: 14px 36px;" onclick="finishRulesIntro()">🚀 (Enter) START DEMO / GAME</button>
+                </div>
+            </div>
+
         </div>
 
         <div class="sidebar">
@@ -878,6 +971,12 @@
             <div class="auctioneer-container">
                 <img id="auctioneer-art" class="auctioneer-art" alt="Auctioneer">
                 <div class="speech-bubble" id="auctioneer-text">Welcome! Let's begin!<br>歡迎！我們開始吧！</div>
+                <div class="tts-controls" title="語音控制">
+                    <button class="tts-btn" onclick="ttsPrev()" title="上一句 ([)">⏮️</button>
+                    <button class="tts-btn" id="btn-tts-pause" onclick="ttsTogglePause()" title="暫停/繼續 (K)">⏸️</button>
+                    <button class="tts-btn" onclick="ttsReplay()" title="重播本句 (R)">🔁</button>
+                    <button class="tts-btn" onclick="ttsNext()" title="下一句 (])">⏭️</button>
+                </div>
             </div>
         </div>
     </div>
@@ -903,8 +1002,9 @@
         <div><span class="key">1-9</span> 選擇 Team 1-9</div>
         <div><span class="key">Y</span> 正確 (Unlucky Dog)</div>
         <div><span class="key">N</span> 錯誤 (Unlucky Dog)</div>
-        <div><span class="key">+</span> 增加價格</div>
-        <div><span class="key">-</span> 減少價格</div>
+        <div><span class="key">+</span> / <span class="key">→</span> 增加價格 (+$50)</div>
+        <div><span class="key">-</span> / <span class="key">←</span> 減少價格 (-$50)</div>
+        <div>語音控制：<span class="key">[</span> 上一句 / <span class="key">K</span> 暫停 / <span class="key">R</span> 重播 / <span class="key">]</span> 下一句</div>
         <div><span class="key">Enter</span> 按下螢幕主要按鈕</div>
         <div><span class="key">F1</span> / <span class="key">?</span> 顯示快捷鍵提示</div>
     </div>
@@ -1098,138 +1198,360 @@
             document.getElementById('auctioneer-text').innerText = text; 
         }
         
-        function speak(text, rate = 1.0, pitch = 1.0, callback) {
-            synth.cancel(); const u = new SpeechSynthesisUtterance(text);
+        // --- 🔊 Enhanced TTS Queue Controller ---
+        let ttsQueue = [];
+        let ttsIndex = -1;
+        let ttsPaused = false;
+        let ttsSeqId = 0;
+        let ttsOnAllDone = null;
+        let ttsCharOffset = 0;
+        let bidSpeechDebounce = null;
+
+        function updateTtsPauseBtn() {
+            const btn = document.getElementById('btn-tts-pause');
+            if (!btn) return;
+            if (ttsPaused) {
+                btn.innerText = '▶️';
+                btn.classList.add('paused');
+            } else {
+                btn.innerText = '⏸️';
+                btn.classList.remove('paused');
+            }
+        }
+
+        function stopSpeech() {
+            ttsSeqId++;
+            ttsPaused = false;
+            ttsCharOffset = 0;
+            ttsOnAllDone = null;
+            if (bidSpeechDebounce) { clearTimeout(bidSpeechDebounce); bidSpeechDebounce = null; }
+            synth.cancel();
+            updateTtsPauseBtn();
+        }
+
+        function speakSequence(items, onAllDone = null) {
+            ttsSeqId++;
+            const mySeq = ttsSeqId;
+            ttsPaused = false;
+            ttsCharOffset = 0;
+            updateTtsPauseBtn();
+            synth.cancel();
+            ttsQueue = items.map(item => (typeof item === 'string') ? { text: item, rate: 1.0, pitch: 1.0 } : { rate: 1.0, pitch: 1.0, ...item });
+            ttsIndex = 0;
+            ttsOnAllDone = onAllDone;
+            playTtsAtIndex(0, mySeq, 0);
+        }
+
+        function playTtsAtIndex(idx, mySeq, startOffset = 0) {
+            if (mySeq !== ttsSeqId) return;
+            if (idx < 0) idx = 0;
+            if (idx >= ttsQueue.length) {
+                const doneCb = ttsOnAllDone;
+                ttsOnAllDone = null;
+                if (doneCb) doneCb();
+                return;
+            }
+            ttsIndex = idx;
+            ttsCharOffset = startOffset;
+            const item = ttsQueue[idx];
+            if (item.bubbleEn !== undefined) {
+                setBubble(item.bubbleEn, item.bubbleZh || '');
+            }
+            const textToSpeak = (startOffset > 0 && startOffset < item.text.length)
+                ? item.text.slice(startOffset).trimStart()
+                : item.text;
+            const u = new SpeechSynthesisUtterance(textToSpeak || item.text);
             const v = getEnglishVoice(); if (v) u.voice = v;
-            u.lang = 'en-US'; u.rate = rate; u.pitch = pitch;
-            if (callback) u.onend = callback;
+            u.lang = 'en-US';
+            u.rate = item.rate || 1.0;
+            u.pitch = item.pitch || 1.0;
+            u.onboundary = (e) => {
+                if (mySeq !== ttsSeqId) return;
+                if (typeof e.charIndex === 'number') {
+                    ttsCharOffset = startOffset + e.charIndex;
+                }
+            };
+            u.onend = () => {
+                if (mySeq !== ttsSeqId) return;
+                ttsCharOffset = 0;
+                if (item.onend) item.onend();
+                if (ttsIndex + 1 < ttsQueue.length) {
+                    playTtsAtIndex(ttsIndex + 1, mySeq, 0);
+                } else {
+                    const doneCb = ttsOnAllDone;
+                    ttsOnAllDone = null;
+                    if (doneCb) doneCb();
+                }
+            };
+            u.onerror = () => {
+                if (mySeq !== ttsSeqId) return;
+                ttsCharOffset = 0;
+                if (ttsIndex + 1 < ttsQueue.length) {
+                    playTtsAtIndex(ttsIndex + 1, mySeq, 0);
+                } else {
+                    const doneCb = ttsOnAllDone;
+                    ttsOnAllDone = null;
+                    if (doneCb) doneCb();
+                }
+            };
             synth.speak(u);
+        }
+
+        function speak(text, rate = 1.0, pitch = 1.0, callback) {
+            speakSequence([{ text, rate, pitch }], callback || null);
+        }
+
+        function ttsTogglePause() {
+            if (ttsQueue.length === 0) return;
+            if (ttsPaused) {
+                // Chrome/Edge 的 synth.resume() 對 Google 語音經常失效，改以 cancel + 從斷點/本句續播
+                ttsPaused = false;
+                updateTtsPauseBtn();
+                const targetIdx = Math.max(0, Math.min(ttsIndex, ttsQueue.length - 1));
+                const resumeOffset = ttsCharOffset;
+                const savedDone = ttsOnAllDone;
+                const mySeq = ++ttsSeqId;
+                synth.cancel();
+                ttsOnAllDone = savedDone;
+                setTimeout(() => {
+                    playTtsAtIndex(targetIdx, mySeq, resumeOffset);
+                }, 50);
+            } else {
+                // 暫停時以 cancel() 停止語音，同時遞增 ttsSeqId 避免觸發跳下一句
+                ttsSeqId++;
+                ttsPaused = true;
+                synth.cancel();
+                updateTtsPauseBtn();
+            }
+        }
+
+        function ttsReplay() {
+            if (ttsQueue.length === 0) return;
+            const targetIdx = Math.max(0, Math.min(ttsIndex, ttsQueue.length - 1));
+            const savedDone = ttsOnAllDone;
+            const mySeq = ++ttsSeqId;
+            ttsPaused = false;
+            updateTtsPauseBtn();
+            synth.cancel();
+            ttsOnAllDone = savedDone;
+            playTtsAtIndex(targetIdx, mySeq);
+        }
+
+        function ttsPrev() {
+            if (ttsQueue.length === 0) return;
+            const targetIdx = Math.max(0, ttsIndex - 1);
+            const savedDone = ttsOnAllDone;
+            const mySeq = ++ttsSeqId;
+            ttsPaused = false;
+            updateTtsPauseBtn();
+            synth.cancel();
+            ttsOnAllDone = savedDone;
+            playTtsAtIndex(targetIdx, mySeq);
+        }
+
+        function ttsNext() {
+            if (ttsQueue.length === 0) return;
+            const targetIdx = ttsIndex + 1;
+            const savedDone = ttsOnAllDone;
+            const mySeq = ++ttsSeqId;
+            ttsPaused = false;
+            updateTtsPauseBtn();
+            synth.cancel();
+            ttsOnAllDone = savedDone;
+            playTtsAtIndex(targetIdx, mySeq);
         }
 
         // --- Logic Data ---
         const DEFAULT_QUESTIONS = [
-            {"sentence": "My brother plays basketball after school every day.", "status": "O", "price": 200, "notes": "Correct! Third-person singular 'My brother' takes 'plays'.", "isDemo": true, "demoLabel": "D1"},
-            {"sentence": "She don't like eating vegetables for dinner.", "status": "X", "price": 200, "notes": "She DOESN'T like... (Use 'doesn't' with he/she/it.)", "isDemo": true, "demoLabel": "D2"},
-            {"sentence": "There is three cute cats sleeping on the sofa.", "status": "X", "price": 200, "notes": "There ARE three cute cats... (Plural noun 'cats' takes 'are'.)", "isDemo": true, "demoLabel": "D3"},
+            {
+                        "sentence": "My brother plays basketball after school every day.",
+                        "status": "O",
+                        "price": 200,
+                        "notes": "Correct! Third-person singular 'My brother' takes 'plays'.",
+                        "isDemo": true,
+                        "demoLabel": "D1",
+                        "bidLine": "Demo 1! Starting at $200. Looks easy, right? Who wants it?",
+                        "revealLine": "Correct! 'My brother' takes 'plays.' Easy money!"
+            },
+            {
+                        "sentence": "She don't like eating vegetables for dinner.",
+                        "status": "X",
+                        "price": 200,
+                        "notes": "She DOESN'T like... (Use 'doesn't' with he/she/it.)",
+                        "isDemo": true,
+                        "demoLabel": "D2",
+                        "bidLine": "Demo 2! Look closely! Any takers? Or is it a trap?",
+                        "revealLine": "Wrong! It should be 'She doesn't like.' Watch out for traps!"
+            },
+            {
+                        "sentence": "There is three cute cats sleeping on the sofa.",
+                        "status": "X",
+                        "price": 200,
+                        "notes": "There ARE three cute cats... (Plural noun 'cats' takes 'are'.)",
+                        "isDemo": true,
+                        "demoLabel": "D3",
+                        "bidLine": "Last demo! Cute cats, but is the grammar cute? Who wants to bid?",
+                        "revealLine": "Wrong! Three cats—so it's 'There are.' Nice catch!"
+            },
             {
                         "sentence": "The rumor that our math teacher is secretly a famous DJ spread across the school.",
                         "status": "O",
                         "price": 200,
-                        "notes": "Correct! Appositive clause: 'that' + complete sentence."
+                        "notes": "Correct! Appositive clause: 'that' + complete sentence.",
+                        "bidLine": "Question 1! A secret DJ math teacher? Starting at $200. Good grammar or fake news?",
+                        "revealLine": "Correct! 'The rumor that' plus a full sentence. Clean and right!"
             },
             {
                         "sentence": "Whenever I smell fresh popcorn at the movies, I can't help buy a large bucket.",
                         "status": "X",
                         "price": 200,
-                        "notes": "I can't help BUYING... (or 'can't help BUT buy')."
+                        "notes": "I can't help BUYING... (or 'can't help BUT buy').",
+                        "bidLine": "Question 2! Movie popcorn! Check the verb at the end. Who wants it for $200?",
+                        "revealLine": "Wrong! After 'can't help,' we need V-ing—'can't help buying.' Or say 'can't help but buy.'"
             },
             {
                         "sentence": "The fact which bubble tea has a lot of sugar doesn't stop anyone from drinking it.",
                         "status": "X",
                         "price": 300,
-                        "notes": "The fact THAT bubble tea... (Appositive clause cannot use 'which'.)"
+                        "notes": "The fact THAT bubble tea... (Appositive clause cannot use 'which'.)",
+                        "bidLine": "Question 3! Bubble tea time! Starting at $300. Look at the word 'which'!",
+                        "revealLine": "Wrong! For 'the fact,' use that, not 'which.' 'The fact that bubble tea...'"
             },
             {
                         "sentence": "When my phone battery hits 1%, I can't help panicking.",
                         "status": "O",
                         "price": 200,
-                        "notes": "Correct! 'can't help + V-ing'."
+                        "notes": "Correct! 'can't help + V-ing'.",
+                        "bidLine": "Question 4! 1% battery—so scary! $200 to start. Who's buying?",
+                        "revealLine": "Correct! 'Can't help + V-ing.' Easy win!"
             },
             {
                         "sentence": "Since the Wi-Fi died during the game, Leo had no choice but going to sleep.",
                         "status": "X",
                         "price": 300,
-                        "notes": "...had no choice but TO GO to sleep. ('have no choice but + to VR')"
+                        "notes": "...had no choice but TO GO to sleep. ('have no choice but + to VR')",
+                        "bidLine": "Question 5! No Wi-Fi! Starting at $300. Check 'no choice but'!",
+                        "revealLine": "Wrong! It's 'have no choice but to go.' You need to + verb!"
             },
             {
                         "sentence": "The secret recipe which my grandma wrote down is now missing.",
                         "status": "O",
                         "price": 300,
-                        "notes": "Correct! Relative clause ('wrote down' needs an object), so 'which' is fine."
+                        "notes": "Correct! Relative clause ('wrote down' needs an object), so 'which' is fine.",
+                        "bidLine": "Question 6! Grandma's secret recipe. $300. Careful with 'which' this time!",
+                        "revealLine": "Correct! 'Wrote down' needs an object, so 'which' is totally fine here!"
             },
             {
                         "sentence": "I can't accept the idea we have to wake up at 6 a.m. every single day.",
                         "status": "X",
                         "price": 300,
-                        "notes": "...the idea THAT we have to... ('that' cannot be omitted in an appositive clause.)"
+                        "notes": "...the idea THAT we have to... ('that' cannot be omitted in an appositive clause.)",
+                        "bidLine": "Question 7! Waking up at 6 a.m.—nobody likes that! $300. Is anything missing?",
+                        "revealLine": "Wrong! You can't drop that here. It must be 'the idea that we have to...'"
             },
             {
                         "sentence": "Hearing my friend's terrible karaoke singing, I couldn't help but laugh out loud.",
                         "status": "O",
                         "price": 300,
-                        "notes": "Correct! 'couldn't help but + base verb (VR)'."
+                        "notes": "Correct! 'couldn't help but + base verb (VR)'.",
+                        "bidLine": "Question 8! Bad karaoke! Starting at $300. Check 'couldn't help but'!",
+                        "revealLine": "Correct! 'Couldn't help but' takes a base verb—laugh. Good eye!"
             },
             {
                         "sentence": "Seeing a cute puppy on the street, Mia couldn't but to stop and take a photo.",
                         "status": "X",
                         "price": 300,
-                        "notes": "...couldn't but STOP... (No 'to' after 'can't/couldn't but'.)"
+                        "notes": "...couldn't but STOP... (No 'to' after 'can't/couldn't but'.)",
+                        "bidLine": "Question 9! Cute puppy alert! $300. Look closely at 'couldn't but to stop.'",
+                        "revealLine": "Wrong! No 'to' after 'couldn't but.' Just say 'couldn't but stop.'"
             },
             {
                         "sentence": "Everyone loved the suggestion that we should order fried chicken for the class party.",
                         "status": "O",
                         "price": 200,
-                        "notes": "Correct! Appositive clause: 'the suggestion that + S + V'."
+                        "notes": "Correct! Appositive clause: 'the suggestion that + S + V'.",
+                        "bidLine": "Question 10! Fried chicken for the party! Only $200. Who wants it?",
+                        "revealLine": "Correct! 'The suggestion that' plus a full sentence. Delicious and right!"
             },
             {
                         "sentence": "The news what the pop star is holding a concert in Kaohsiung made everyone scream.",
                         "status": "X",
                         "price": 400,
-                        "notes": "The news THAT the pop star... (Use 'that', not 'what', for appositive clauses.)"
+                        "notes": "The news THAT the pop star... (Use 'that', not 'what', for appositive clauses.)",
+                        "bidLine": "Question 11! Big price—$400! A concert in Kaohsiung! Read carefully!",
+                        "revealLine": "Wrong! Use that, not 'what'! 'The news that the pop star...'"
             },
             {
                         "sentence": "Whenever a typhoon approaches, students can't help checking the news for a day off.",
                         "status": "O",
                         "price": 200,
-                        "notes": "Correct! 'can't help + V-ing'."
+                        "notes": "Correct! 'can't help + V-ing'.",
+                        "bidLine": "Question 12! Typhoon day off! Every student's dream! $200 to start.",
+                        "revealLine": "Correct! 'Can't help + checking.' Spot on!"
             },
             {
                         "sentence": "When the alarm went off at 6 a.m., Kevin couldn't help but hitting the snooze button.",
                         "status": "X",
                         "price": 400,
-                        "notes": "...couldn't help but HIT... ('can't help but + VR', not V-ing.)"
+                        "notes": "...couldn't help but HIT... ('can't help but + VR', not V-ing.)",
+                        "bidLine": "Question 13! $400! Snooze button time. Is 'but hitting' right?",
+                        "revealLine": "Wrong! 'Couldn't help but' needs a base verb—hit, not 'hitting'!"
             },
             {
                         "sentence": "The theory that students learn faster after eating ice cream sounds amazing.",
                         "status": "O",
                         "price": 300,
-                        "notes": "Correct! Appositive clause explaining 'the theory' + singular verb 'sounds'."
+                        "notes": "Correct! Appositive clause explaining 'the theory' + singular verb 'sounds'.",
+                        "bidLine": "Question 14! Ice cream makes you smarter? $300. Check the verb 'sounds'!",
+                        "revealLine": "Correct! 'The theory' is singular, so 'sounds' matches. Great job!"
             },
             {
                         "sentence": "The thought that he might fail the driving test again making him nervous.",
                         "status": "X",
                         "price": 400,
-                        "notes": "...MAKES him nervous. (Main clause needs a real verb, not 'making'.)"
+                        "notes": "...MAKES him nervous. (Main clause needs a real verb, not 'making'.)",
+                        "bidLine": "Question 15! $400! Driving test nerves. Look for the main verb!",
+                        "revealLine": "Wrong! Where is the main verb? Change 'making' to makes!"
             },
             {
                         "sentence": "I can't but admire how fast our teacher finishes a cup of iced coffee.",
                         "status": "O",
                         "price": 300,
-                        "notes": "Correct! 'can't but + base verb (VR)' is valid even without 'help'."
+                        "notes": "Correct! 'can't but + base verb (VR)' is valid even without 'help'.",
+                        "bidLine": "Question 16! Iced coffee speed! $300. Is 'can't but admire' okay without 'help'?",
+                        "revealLine": "Correct! 'Can't but + base verb' is 100% right even without 'help'!"
             },
             {
                         "sentence": "The funny story she told us at lunch made the whole table laugh.",
                         "status": "O",
                         "price": 400,
-                        "notes": "Correct! Relative clause ('told us ___' is missing an object), so omitting 'that' is fine."
+                        "notes": "Correct! Relative clause ('told us ___' is missing an object), so omitting 'that' is fine.",
+                        "bidLine": "Question 17! $400! Is 'that' missing here, or is it okay?",
+                        "revealLine": "Correct! 'Told us' is missing an object, so dropping 'that' is totally fine!"
             },
             {
                         "sentence": "Because the convenience store was out of pudding, she had no other option but buy jelly.",
                         "status": "X",
                         "price": 500,
-                        "notes": "...had no other option but TO BUY jelly. ('have no other option but + to VR')"
+                        "notes": "...had no other option but TO BUY jelly. ('have no other option but + to VR')",
+                        "bidLine": "Question 18! High stakes—$500! Out of pudding! Check 'no other option but'!",
+                        "revealLine": "Wrong! It should be 'no other option but to buy.' Don't forget to!"
             },
             {
                         "sentence": "There is a high possibility which it will rain right after I wash my scooter.",
                         "status": "X",
                         "price": 500,
-                        "notes": "...a high possibility THAT it will rain... (Complete clause -> use 'that', not 'which'.)"
+                        "notes": "...a high possibility THAT it will rain... (Complete clause -> use 'that', not 'which'.)",
+                        "bidLine": "Question 19! Another $500 item! Washing your scooter and rain—classic! Check 'which'!",
+                        "revealLine": "Wrong! 'It will rain' is a full sentence, so use that, not 'which'!"
             },
             {
                         "sentence": "With three exams tomorrow, we have no alternative but to drink strong coffee tonight.",
                         "status": "O",
                         "price": 400,
-                        "notes": "Correct! 'have no alternative but + to VR'."
+                        "notes": "Correct! 'have no alternative but + to VR'.",
+                        "bidLine": "Final question! Question 20! $400! Three exams tomorrow—last chance to win!",
+                        "revealLine": "Correct! 'Have no alternative but to drink.' What a finish!"
             }
 ];
         let questions = DEFAULT_QUESTIONS.map(q => ({ ...q })), teams=[], currentQ=0, currentPrice=0, historyStack=[], currentWinner=null;
@@ -1242,11 +1564,12 @@
         let isSpinning = false;
         let unluckyVictim = null;
         let pendingBuyIdx = null;
+        let allInCountdownTimer = null;
         
         // Timer Variables
-        let defaultTimer = 30;
-        let currentTimerVal = 30;
-        let currentTimerMax = 30;
+        let defaultTimer = 20;
+        let currentTimerVal = 20;
+        let currentTimerMax = 20;
         let timerInterval = null;
         let isTimerRunning = false;
 
@@ -1300,18 +1623,64 @@
             for(let i=1; i<=count; i++) teams.push({ id: i, name: `Team ${i}`, money: startMoneyAmount, hasShifter: true });
             document.getElementById('setup-screen').classList.remove('active'); document.getElementById('game-screen').classList.add('active');
             historyStack=[]; currentQ=0; consecutiveWrongs=0; loadVoices(); 
-            initHpBars(); 
+            initHpBars();
+            startDrone();
+            showRulesIntro();
+        }
+
+        function showRulesIntro() {
+            widgetHide();
+            const hasDemo = questions.some(q => q.isDemo);
+            const moneyStr = `$${startMoneyAmount.toLocaleString()}`;
+            document.getElementById('rules-intro-list').innerHTML = `
+                <div>💵 Each team starts with <strong>${moneyStr}</strong>.</div>
+                <div>🔍 Some sentences are <strong>correct</strong>, some have a <strong>grammar mistake</strong>. Only buy the correct ones!</div>
+                <div>✋ Raise your hand to bid (+$50 each time). You have <strong>${defaultTimer} seconds</strong> per round.</div>
+                ${hasDemo ? '<div style="color:#0652DD;">🎯 3 quick demo rounds first — money will reset after the demo!</div>' : ''}
+            `;
+            document.getElementById('btn-rules-start').innerText = hasDemo ? '🚀 (Enter) START DEMO' : '🚀 (Enter) START GAME';
+            document.getElementById('rules-intro-overlay').style.display = 'flex';
+            document.getElementById('btn-rules-start').focus();
+            setAuctioneerArt('squad');
+
+            const lines = [
+                {
+                    text: "Hey everyone! Welcome to Grammar Auction! Today, we are going to buy good sentences and make big money! Are you ready?",
+                    bubbleEn: "Welcome to Grammar Auction!",
+                    bubbleZh: "歡迎來到文法拍賣會！準備賺大錢了嗎？"
+                },
+                {
+                    text: `Each team starts with ${moneyStr}. I will show you a sentence. Some are correct. Some have a grammar mistake. Only buy the correct ones!`,
+                    bubbleEn: `Start with ${moneyStr}. Only buy correct sentences!`,
+                    bubbleZh: `每組起始資金 ${moneyStr}，只買正確的句子！`
+                },
+                {
+                    text: `Raise your hand to bid. The price goes up by $50 each time. You have ${defaultTimer} seconds per round. Let's have some fun!`,
+                    bubbleEn: `+$50 per bid • ${defaultTimer}s per round!`,
+                    bubbleZh: `每次加價 $50，每回合限時 ${defaultTimer} 秒！`
+                }
+            ];
+            if (hasDemo) {
+                lines.push({
+                    text: "Let's do 3 quick demo rounds first. Don't worry—your money will reset after this!",
+                    bubbleEn: "3 quick demo rounds first!",
+                    bubbleZh: "先來 3 題試玩，結束後金額會重置！"
+                });
+            }
+            speakSequence(lines);
+        }
+
+        function finishRulesIntro() {
+            stopSpeech();
+            document.getElementById('rules-intro-overlay').style.display = 'none';
             renderGame();
-            const startEn = "Welcome! Get ready to bid!";
-            setBubble(startEn, "歡迎！準備出價！"); 
-            speak(startEn); startDrone(); 
         }
 
         function saveState() { historyStack.push({ teams: JSON.parse(JSON.stringify(teams)), currentQ: currentQ, cw: consecutiveWrongs, crash: isCrashActive }); }
         function undo() {
             if (historyStack.length === 0) return;
             const state = historyStack.pop(); teams = state.teams; currentQ = state.currentQ; consecutiveWrongs = state.cw; isCrashActive = state.crash;
-            renderGame(); document.getElementById('result-overlay').style.display = 'none'; document.getElementById('modal-overlay').style.display = 'none'; document.getElementById('allin-confirm-overlay').style.display = 'none'; document.getElementById('demo-reset-overlay').style.display = 'none'; pendingBuyIdx = null;
+            renderGame(); document.getElementById('result-overlay').style.display = 'none'; document.getElementById('modal-overlay').style.display = 'none'; clearAllInCountdown(); document.getElementById('allin-confirm-overlay').style.display = 'none'; document.getElementById('demo-reset-overlay').style.display = 'none'; pendingBuyIdx = null;
         }
 
         function toggleAllIn() {
@@ -1347,9 +1716,11 @@
             if(isCrashTriggered) {
                 document.getElementById('crash-warning-screen').style.display = 'flex';
                 playSound('alarm');
-                const phrase = getRandomPhrase('crash');
-                setBubble(phrase.en, phrase.zh); 
-                speak(phrase.en, 1.1, 0.9);
+                setBubble("MARKET CRASH! High risk mode!", "連錯三題！金融海嘯來啦！");
+                speakSequence([
+                    { text: "Uh-oh! Three mistakes in a row! MARKET CRASH!", rate: 1.05, pitch: 0.95 },
+                    { text: "High risk mode is ON! Wrong answer now loses double! Who can save the market?", rate: 1.0, pitch: 0.95 }
+                ]);
                 return; 
             }
             if(isCrashActive) { document.getElementById('crash-alert').style.display = 'block'; } else { document.getElementById('crash-alert').style.display = 'none'; }
@@ -1413,13 +1784,14 @@
             // --- TIMER LOGIC ---
             initTimer(defaultTimer);
 
-            setTimeout(() => { 
-                const phrase = getRandomPhrase('intro');
-                speak(q.sentence, 0.85, 1.0, () => { 
-                    setBubble(phrase.en, phrase.zh); 
-                    setTimeout(() => speak(phrase.en, 1.2, 1.1), 300); 
-                });
-            }, 500);
+            setTimeout(() => {
+                const bidLine = q.bidLine ? q.bidLine : `Starting at $${currentPrice}! Who wants it?`;
+                const bubbleZh = q.isDemo ? `${q.demoLabel} 示範競標中！` : `底價 $${currentPrice}，誰要喊價？`;
+                speakSequence([
+                    { text: q.sentence, rate: 0.88, pitch: 1.0, bubbleEn: q.isDemo ? `${q.demoLabel} — Listen!` : "Listen carefully!", bubbleZh: "仔細聽句子！" },
+                    { text: bidLine, rate: 1.06, pitch: 1.05, bubbleEn: bidLine, bubbleZh: bubbleZh }
+                ]);
+            }, 400);
         }
 
         // --- ⏰ Timer Functions ---
@@ -1543,7 +1915,16 @@
             if (newVal < 0) newVal = 0;
             
             input.value = newVal;
-            validatePriceLimit(); 
+            validatePriceLimit();
+            if (delta > 0) {
+                if (bidSpeechDebounce) clearTimeout(bidSpeechDebounce);
+                bidSpeechDebounce = setTimeout(() => {
+                    const nextBid = currentPrice + 50;
+                    const line = `I hear $${currentPrice}! Do I hear $${nextBid}?`;
+                    setBubble(line, `目前 $${currentPrice}！有人出 $${nextBid} 嗎？`);
+                    speak(line, 1.12, 1.05);
+                }, 350);
+            }
         }
 
         function handleBuy(idx) {
@@ -1555,7 +1936,7 @@
             }
             // 跳出英文提示：是否使用 All-in Mode (Double Stakes)
             pendingBuyIdx = idx;
-            pauseTimer();
+            widgetHide(); // 尚未倒數完就點選隊伍，立即隱藏倒數計時器
             const team = teams[idx];
             const q = questions[currentQ];
             const normalCost = currentPrice;
@@ -1579,38 +1960,97 @@
             document.getElementById('btn-confirm-allin').innerText = `🔥 (Y) Yes, All-In! ($${doubleCost})`;
             document.getElementById('allin-confirm-overlay').style.display = 'flex';
             document.getElementById('btn-confirm-normal').focus();
+            const badge = document.getElementById('allin-countdown');
+            if (badge) badge.innerText = '⏳ 5s (Listen...)';
+            const askLine = `${team.name}, big question! Normal bid, or All-in for double money? Talk fast—5 seconds!`;
+            setBubble(askLine, `${team.name}：一般出價還是全押？快討論，5 秒！`);
+            speakSequence([{ text: askLine, rate: 1.08, pitch: 1.05 }], () => {
+                if (pendingBuyIdx !== null && document.getElementById('allin-confirm-overlay').style.display === 'flex') {
+                    startAllInCountdown(5);
+                }
+            });
+        }
+
+        function clearAllInCountdown() {
+            if (allInCountdownTimer) {
+                clearInterval(allInCountdownTimer);
+                allInCountdownTimer = null;
+            }
+        }
+
+        function startAllInCountdown(seconds = 5) {
+            clearAllInCountdown();
+            let remain = seconds;
+            const badge = document.getElementById('allin-countdown');
+            if (badge) badge.innerText = `⏳ ${remain}s`;
+            playSound('tick');
+            allInCountdownTimer = setInterval(() => {
+                remain--;
+                if (remain > 0) {
+                    if (badge) badge.innerText = `⏳ ${remain}s`;
+                    playSound('tick');
+                } else {
+                    clearAllInCountdown();
+                    if (badge) badge.innerText = '⏳ 0s';
+                    confirmBuyDecision(false);
+                }
+            }, 1000);
         }
 
         function confirmBuyDecision(useAllIn) {
+            clearAllInCountdown();
             if (pendingBuyIdx === null) return;
             const idx = pendingBuyIdx;
             pendingBuyIdx = null;
             document.getElementById('allin-confirm-overlay').style.display = 'none';
             if (useAllIn) {
                 setAuctioneerArt('allin');
-                speak("Double Stakes!");
             }
-            executeBuy(idx, useAllIn);
+            executeBuy(idx, useAllIn, true);
         }
 
         function cancelBuyConfirm() {
+            clearAllInCountdown();
+            stopSpeech();
             pendingBuyIdx = null;
             document.getElementById('allin-confirm-overlay').style.display = 'none';
-            if (currentTimerVal > 0) startTimerLogic();
+            if (currentTimerVal > 0) {
+                document.getElementById('game-timer').classList.remove('hidden');
+                startTimerLogic();
+            }
         }
 
-        function executeBuy(idx, useAllIn) {
+        function executeBuy(idx, useAllIn, fromConfirm = false) {
             saveState(); currentWinner = idx;
             widgetHide(); // Stop timer on interaction
-            const phrase = getRandomPhrase('sold');
-            setBubble(phrase.en, phrase.zh); 
-            speak(phrase.en, 1.3, 1.0);
-            triggerHammerEffect(() => {
-                let cost = currentPrice;
-                if (useAllIn && !isCrashActive) cost = currentPrice * 2;
-                teams[idx].money -= cost;
-                showResult(true, cost, useAllIn);
-            });
+            const team = teams[idx];
+            const finishBuy = () => {
+                triggerHammerEffect(() => {
+                    let cost = currentPrice;
+                    if (useAllIn && !isCrashActive) cost = currentPrice * 2;
+                    teams[idx].money -= cost;
+                    showResult(true, cost, useAllIn);
+                });
+            };
+            if (fromConfirm) {
+                const choiceLine = useAllIn
+                    ? "Whoa! Going All-in! Big risk, big reward!"
+                    : "Playing it safe! Normal bid locked in.";
+                const choiceZh = useAllIn ? "哇！全押模式！高風險高報酬！" : "穩健出擊！一般出價鎖定！";
+                setBubble(choiceLine, choiceZh);
+                // 先完整唸完選擇語音，再敲槌並 Reveal 結果頁
+                speakSequence(
+                    [{ text: choiceLine, rate: 1.12, pitch: 1.05, bubbleEn: choiceLine, bubbleZh: choiceZh }],
+                    finishBuy
+                );
+            } else {
+                const soldLine = `Going once... going twice... SOLD to ${team.name}!`;
+                setBubble(soldLine, `恭喜 ${team.name} 得標！`);
+                speakSequence(
+                    [{ text: soldLine, rate: 1.15, pitch: 1.05, bubbleEn: soldLine, bubbleZh: `恭喜 ${team.name} 得標！` }],
+                    finishBuy
+                );
+            }
         }
 
         function triggerHammerEffect(callback) {
@@ -1624,9 +2064,9 @@
         function passQuestion() {
             document.activeElement.blur(); saveState(); currentWinner = null;
             widgetHide(); // Stop timer
-            const phrase = getRandomPhrase('pass');
-            setBubble(phrase.en, phrase.zh); 
-            speak(phrase.en, 0.9, 0.9);
+            const passLine = "Nobody wants it? Okay, Pass! Time for the Unlucky Dog!";
+            setBubble(passLine, "沒人要嗎？流標！倒楣鬼時間！");
+            speak(passLine, 1.05, 1.0);
             showResult(false, 0, false);
         }
 
@@ -1672,31 +2112,57 @@
                     team.money += (paidAmount + profit);
                     sub.innerHTML = ((isAllIn && !isCrashActive) ? `DOUBLE WIN! +$${profit}` : `Earns $${profit}!`) + extraText;
                     
-                    const phrase = getRandomPhrase('correct'); setBubble(phrase.en, phrase.zh); speak(phrase.en, 1.2, 1.2);
-                    if(isCrashActive) { 
+                    const resultSpeech = [];
+                    if (q.isDemo && q.revealLine) {
+                        resultSpeech.push({ text: q.revealLine, rate: 1.05, pitch: 1.1, bubbleEn: q.revealLine, bubbleZh: "答對！輕鬆賺錢！" });
+                    } else if (q.revealLine) {
+                        const cLine = `Boom! Nice job, ${team.name}!`;
+                        resultSpeech.push({ text: cLine, rate: 1.08, pitch: 1.1, bubbleEn: cLine, bubbleZh: `答對了！${team.name} 讚！` });
+                        resultSpeech.push({ text: q.revealLine, rate: 1.04, pitch: 1.08, bubbleEn: q.revealLine, bubbleZh: "文法解析" });
+                    } else {
+                        const cLine = `Boom! Correct! Nice job, ${team.name}! Easy money!`;
+                        resultSpeech.push({ text: cLine, rate: 1.08, pitch: 1.1, bubbleEn: cLine, bubbleZh: `答對了！${team.name} 輕鬆賺錢！` });
+                    }
+                    if (isPoorest) {
+                        resultSpeech.push({ text: "Underdog Bonus! You get 1.5x profit! What a comeback!", rate: 1.08, pitch: 1.15, bubbleEn: "Underdog Bonus x1.5!", bubbleZh: "落後隊逆襲！獎金 1.5 倍！" });
+                    }
+                    if (isCrashActive) { 
                         isCrashActive = false; consecutiveWrongs = 0; playSound('recover'); 
                         sub.innerHTML += " 🌈 MARKET RECOVERED!"; 
-                        setBubble("Market Recovered!", "市場復甦！"); speak("Market Recovered!", 1.1, 1.0); 
+                        const recLine = `Yes! ${team.name} saved the market! Everything is back to normal!`;
+                        resultSpeech.push({ text: recLine, rate: 1.08, pitch: 1.1, bubbleEn: recLine, bubbleZh: `${team.name} 拯救了市場！恢復正常！` });
                     } else { consecutiveWrongs = 0; }
+                    speakSequence(resultSpeech);
                 } else {
                     playSound('wrong');
                     art.src = ART.devil; setAuctioneerArt('devil');
                     title.innerText = "WRONG!";
                     if(isCrashActive) { 
                         team.money -= q.price; sub.innerText = `CRASH PENALTY! Lost additional $${q.price}!`; 
-                        setBubble("Crash Penalty!", "崩盤懲罰！"); speak("Crash Penalty!", 1.1, 0.8); 
                     }
                     else { 
                         sub.innerText = isAllIn ? `DOUBLE LOSS! -$${paidAmount}` : `Loses $${paidAmount}`; 
-                        const phrase = getRandomPhrase('wrong'); setBubble(phrase.en, phrase.zh); speak(phrase.en, 1.0, 0.8); 
                     }
                     isWrongAction = true;
+                    const wrongSpeech = [];
+                    if (q.isDemo && q.revealLine) {
+                        wrongSpeech.push({ text: q.revealLine, rate: 1.02, pitch: 0.95, bubbleEn: q.revealLine, bubbleZh: "答錯！小心陷阱！" });
+                    } else if (q.revealLine) {
+                        const wLine = `Oh no! It's a trap! Sorry, ${team.name}!`;
+                        wrongSpeech.push({ text: wLine, rate: 1.05, pitch: 0.9, bubbleEn: wLine, bubbleZh: `哎呀踩雷了！${team.name} 拍拍！` });
+                        wrongSpeech.push({ text: q.revealLine, rate: 1.02, pitch: 0.98, bubbleEn: q.revealLine, bubbleZh: "文法解析" });
+                    } else {
+                        const wLine = `Oh no! It's a trap! Sorry, ${team.name}!`;
+                        wrongSpeech.push({ text: wLine, rate: 1.05, pitch: 0.9, bubbleEn: wLine, bubbleZh: `哎呀踩雷了！${team.name} 拍拍！` });
+                    }
                     // Scapegoat Condition: Available whenever team still has the skill (including All-In & Market Crash)
                     if (team.hasShifter) { 
                         const totalLoss = isCrashActive ? (paidAmount + q.price) : paidAmount;
                         btnScapegoat.dataset.loss = totalLoss; 
-                        btnScapegoat.style.display = 'inline-flex'; 
+                        btnScapegoat.style.display = 'inline-flex';
+                        wrongSpeech.push({ text: "Hey, you still have your Cushion skill! Want to drag another team down with you?", rate: 1.05, pitch: 1.0, bubbleEn: "Use Cushion skill?", bubbleZh: "你們還有「找墊背的」技能喔！" });
                     }
+                    speakSequence(wrongSpeech);
                 }
             }
             
@@ -1706,8 +2172,8 @@
                 <div style="border-top: 4px dashed #ccc; width: 100%; margin: 8px 0;"></div>
                 <div style="font-size: 2rem; color: #EA2027; margin-top: 10px; line-height: 1.25;">${q.notes}</div>
             `;
-            // 售出後自動顯示說明；若為流標 (Passed) 則先隱藏以供 Unlucky Dog 搶答
-            noteBox.style.display = isSold ? 'block' : 'none';
+            // 預設隱藏說明，待老師按下 Reveal (T) 後再顯示
+            noteBox.style.display = 'none';
             
             if(isWrongAction) { consecutiveWrongs++; if(consecutiveWrongs >= 3 && !isCrashActive) { isCrashTriggered = true; } }
             updateHpBars();
@@ -1746,6 +2212,15 @@
             
             renderSlotSelection();
             modal.style.display = 'flex';
+            if (isDemoSlot) {
+                const demoSlotLine = "Time to test the Slot Machine! Pay $200, win $600! Who wants to try? Remember, it's just a demo!";
+                setBubble(demoSlotLine, "來試玩拉霸機！投 $200 贏 $600（僅供示範）！");
+                speak(demoSlotLine, 1.05, 1.05);
+            } else {
+                const realSlotLine = "Bonus time! Slot Machine! Pay $200 for a chance to win $600! Who's feeling lucky? Raise your hand!";
+                setBubble(realSlotLine, "加碼拉霸機時間！投 $200 拚 $600，誰要試手氣？");
+                speak(realSlotLine, 1.05, 1.05);
+            }
         }
 
         function updateSlotStartButton() {
@@ -1813,6 +2288,8 @@
             btn.disabled = true; btn.innerText = "SPINNING...";
             const tId = lotteryQueue.shift(); const t = teams.find(team => team.id === tId);
             t.money -= 200; updateHpBars();
+            setBubble(`${t.name}, let's spin!`, `${t.name}，開轉啦！`);
+            speak(`${t.name}, let's spin!`, 1.1, 1.05);
 
             const reel1 = document.getElementById('big-reel-1');
             const reel2 = document.getElementById('big-reel-2');
@@ -1832,8 +2309,15 @@
                 if(spins > 20) {
                     clearInterval(interval);
                     reel1.innerText = finalSyms[0]; reel2.innerText = finalSyms[1]; reel3.innerText = finalSyms[2];
-                    if(isWin) { resDiv.innerText = "WINNER! +$600"; resDiv.style.color = "#00b894"; t.money += 600; playSound('jackpot'); } 
-                    else { resDiv.innerText = "BAD LUCK..."; resDiv.style.color = "#d63031"; }
+                    if(isWin) {
+                        resDiv.innerText = "WINNER! +$600"; resDiv.style.color = "#00b894"; t.money += 600; playSound('jackpot');
+                        setBubble("JACKPOT! +$600!", "中大獎啦！+$600！");
+                        speak("JACKPOT! Plus $600!", 1.15, 1.2);
+                    } else {
+                        resDiv.innerText = "BAD LUCK..."; resDiv.style.color = "#d63031";
+                        setBubble("Aw, bad luck! Next team!", "哎呀沒中！換下一組！");
+                        speak("Aw, bad luck! Next team!", 1.05, 0.95);
+                    }
                     updateHpBars();
                     btn.disabled = false; btn.innerText = "➡️ (Enter) NEXT TEAM"; btn.className = "btn btn-green"; btn.onclick = renderBigSlot;
                 }
@@ -1866,8 +2350,9 @@
                 updateHpBars();
                 playSound('recover');
                 setAuctioneerArt('squad');
-                setBubble("Demo complete! Money reset!", "示範結束！金額已重置，正式開始！");
-                speak("Demo complete! All teams' money has been reset. Let's start the real game!");
+                const demoEndLine = `Demo is over! Everyone is back to $${startMoneyAmount.toLocaleString()}, and all skills are back. Now it's for real. Let's go!`;
+                setBubble("Demo is over! Money & skills reset!", "示範結束！金額與技能已重置，正式開始！");
+                speak(demoEndLine, 1.05, 1.05);
                 document.getElementById('demo-reset-msg').innerHTML =
                     `All teams' money has been reset to <strong>$${startMoneyAmount}</strong>!<br>` +
                     `<span style="color: #009432;">Skills restored • Ready for Question 1!</span>`;
@@ -1974,6 +2459,8 @@
 
             const victims = teams.filter(t => t.id !== teams[currentWinner].id);
             const mArt = document.getElementById("modal-art"); mArt.src = ART.cushion; mArt.style.display = "block"; setAuctioneerArt("cushion");
+            setBubble("Let's spin! Who is the lucky cushion?", "開轉！誰是幸運的墊背？");
+            speak("Let's spin! Who is the lucky cushion?", 1.08, 1.05);
             openRoulette(victims, "🛡️ 找墊背的 (Finding a Cushion)", (victim) => {
                 victim.money -= helpAmount; 
                 updateHpBars();
@@ -1981,8 +2468,9 @@
                 document.getElementById('modal-sub').innerHTML = 
                     `Winner refunds $${helpAmount}<br>${victim.name} pays $${helpAmount} (Shared Fate!)`;
                 
-                setBubble(`Going down? Find a cushion!`, `死也要找個墊背的！`);
-                speak(`Going down? Find a cushion!`);
+                const cushionHit = `Ouch! ${victim.name}, pay up!`;
+                setBubble(cushionHit, `哎呀！${victim.name}，掏錢吧！`);
+                speak(cushionHit, 1.08, 0.95);
                 
                 document.getElementById('btn-modal-close').style.display = 'inline-flex';
                 document.getElementById('btn-modal-close').onclick = closeModal;
@@ -2007,8 +2495,9 @@
                 notesArea.className = "notes-reveal"; // Reset
                 notesArea.style.display = 'block';
 
-                setBubble(`${victim.name} is the Unlucky Dog! Correct it!`, `${victim.name} 是倒楣鬼！更正它！`);
-                speak(`${victim.name} is the Unlucky Dog! Correct it!`);
+                const unluckyLine = `${victim.name}, you're the Unlucky Dog! Pay half price. You have ${defaultTimer} seconds to fix this sentence. Go!`;
+                setBubble(`${victim.name} is the Unlucky Dog! (${defaultTimer}s)`, `${victim.name} 是倒楣鬼！限時 ${defaultTimer} 秒更正句子！`);
+                speak(unluckyLine, 1.08, 1.05);
                 document.getElementById('judgment-area').style.display = 'flex';
                 
                 // 🔥 MODIFIED: Start timer logic again for Unlucky Dog
@@ -2034,9 +2523,13 @@
             if (isCorrect) {
                 playSound('correct'); unluckyVictim.money += q.price;
                 sub.innerHTML += `<br><span style="color:#00b894; font-size:2rem; font-weight:bold;">CORRECT! RECOVERED!</span>`;
+                setBubble("You saved it! Money is back!", "成功救援！錢錢回來了！");
+                speak("You saved it! Money is back!", 1.1, 1.1);
             } else {
                 playSound('wrong');
                 sub.innerHTML += `<br><span style="color:#d63031; font-size:2rem; font-weight:bold;">WRONG! LOST MONEY!</span>`;
+                setBubble("Ooh, tough luck! Better luck next time!", "哎呀手氣不好！下次加油！");
+                speak("Ooh, tough luck! Better luck next time!", 1.05, 0.95);
             }
             
             // Only auto-reveal notes when requested (not on countdown timeout)
@@ -2066,8 +2559,26 @@
             stopDrone();
             document.getElementById('game-screen').classList.remove('active'); document.getElementById('end-screen').classList.add('active');
             const sorted = [...teams].sort((a,b) => b.money - a.money); const winner = sorted[0];
-            setBubble(`The winner is ${winner.name}!`, `贏家是 ${winner.name}！`);
-            speak(`The winner is ${winner.name}!`, 0.8);
+            speakSequence([
+                {
+                    text: "That's the game! Let's look at the final scores...",
+                    rate: 1.02, pitch: 1.05,
+                    bubbleEn: "That's the game! Final scores...",
+                    bubbleZh: "比賽結束！來看看最終成績⋯⋯"
+                },
+                {
+                    text: `And our Grammar Auction Champion is... ${winner.name}! Give them a big hand!`,
+                    rate: 1.02, pitch: 1.12,
+                    bubbleEn: `🏆 Champion: ${winner.name}!`,
+                    bubbleZh: `冠軍是 ${winner.name}！掌聲鼓勵！`
+                },
+                {
+                    text: "Great job, everyone! You did awesome today. See you next time!",
+                    rate: 1.02, pitch: 1.08,
+                    bubbleEn: "Great job, everyone! See you next time!",
+                    bubbleZh: "大家今天表現超棒！下次見！"
+                }
+            ]);
             const area = document.getElementById('chart-area'); area.innerHTML = '';
             const max = Math.max(...teams.map(t=>t.money)) || 2000;
             sorted.forEach((t, i) => {
@@ -2093,19 +2604,32 @@
             }
 
             const key = event.key.toLowerCase();
+            const isRulesIntroOpen = document.getElementById('rules-intro-overlay').style.display === 'flex';
             const isDemoResetOpen = document.getElementById('demo-reset-overlay').style.display === 'flex';
             const isAllInConfirmOpen = document.getElementById('allin-confirm-overlay').style.display === 'flex';
             const isModalOpen = document.getElementById('modal-overlay').style.display === 'flex';
             const isResultOpen = document.getElementById('result-overlay').style.display === 'flex';
             const isCrashWarningOpen = document.getElementById('crash-warning-screen').style.display === 'flex';
             const isAuctionReady = document.getElementById('game-screen').classList.contains('active') &&
-                !isResultOpen && !isModalOpen && !isAllInConfirmOpen && !isCrashWarningOpen && !isDemoResetOpen;
+                !isResultOpen && !isModalOpen && !isAllInConfirmOpen && !isCrashWarningOpen && !isDemoResetOpen && !isRulesIntroOpen;
+
+            // 語音控制快捷鍵：[ 上一句 / ] 下一句 / K 暫停 / R 重播
+            if (!event.ctrlKey && !event.altKey && !event.metaKey) {
+                if (event.key === '[') { event.preventDefault(); ttsPrev(); return; }
+                if (event.key === ']') { event.preventDefault(); ttsNext(); return; }
+                if (key === 'k') { event.preventDefault(); ttsTogglePause(); return; }
+                if (key === 'r') { event.preventDefault(); ttsReplay(); return; }
+            }
 
             // Enter 鍵 - 預設按下目前螢幕上的主要按鈕
             if (event.key === 'Enter') {
                 event.preventDefault();
+                // 00. 規則介紹過場畫面
+                if (isRulesIntroOpen) {
+                    finishRulesIntro();
+                }
                 // 0. 示範結束重置畫面
-                if (isDemoResetOpen) {
+                else if (isDemoResetOpen) {
                     startRealGameAfterDemo();
                 }
                 // 1. 股災警告畫面
@@ -2182,16 +2706,16 @@
                 }
             }
             
-            // + 鍵 - 增加價格
-            else if (key === '+' || event.code === 'Equal' || event.code === 'NumpadAdd') {
+            // + 鍵 / 右箭頭 - 增加價格 (+$50)
+            else if (key === '+' || event.code === 'Equal' || event.code === 'NumpadAdd' || event.key === 'ArrowRight') {
                 event.preventDefault();
                 if (isAuctionReady) {
                     adjustPrice(50);
                 }
             }
             
-            // - 鍵 - 減少價格
-            else if (key === '-' || event.code === 'Minus' || event.code === 'NumpadSubtract') {
+            // - 鍵 / 左箭頭 - 減少價格 (-$50)
+            else if (key === '-' || event.code === 'Minus' || event.code === 'NumpadSubtract' || event.key === 'ArrowLeft') {
                 event.preventDefault();
                 if (isAuctionReady) {
                     adjustPrice(-50);
