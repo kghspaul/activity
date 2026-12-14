@@ -1718,20 +1718,28 @@
         // --- 🎰 Lottery (Big Slot) ---
         function checkLotteryTrigger() {
             const curr = questions[currentQ];
-            if (curr && curr.isDemo) return false;
+            const next = questions[currentQ + 1];
+            if (curr && curr.isDemo) {
+                // Demo 最後一題（D3）結束後直接進入拉霸試玩模式
+                if (next && !next.isDemo) {
+                    showLotteryModal(true);
+                    return true;
+                }
+                return false;
+            }
             const realCompleted = questions.slice(0, currentQ + 1).filter(q => !q.isDemo).length;
-            if (realCompleted > 0 && realCompleted % 6 === 0) { showLotteryModal(); return true; }
+            if (realCompleted > 0 && realCompleted % 6 === 0) { showLotteryModal(false); return true; }
             return false;
         }
 
-        function showLotteryModal() {
+        function showLotteryModal(isDemoSlot = false) {
             const modal = document.getElementById('modal-overlay');
             document.getElementById('roulette-container').style.display = 'none';
             document.getElementById('judgment-area').style.display = 'none';
             document.getElementById('btn-modal-close').style.display = 'none'; 
             document.getElementById('unlucky-notes-area').style.display = 'none'; 
-            document.getElementById('modal-title').innerText = "🎰 SLOT MACHINE";
-            document.getElementById('modal-sub').innerText = "";
+            document.getElementById('modal-title').innerText = isDemoSlot ? "🎰 SLOT MACHINE (DEMO)" : "🎰 SLOT MACHINE";
+            document.getElementById('modal-sub').innerText = isDemoSlot ? "Demo Round — Money will reset after this!" : "";
             document.getElementById('modal-art').style.display = 'none';
             setAuctioneerArt('slot');
             document.getElementById('slot-container').style.display = 'flex';
@@ -2045,7 +2053,14 @@
             }, 1000);
         }
 
-        function closeModal() { document.getElementById('modal-overlay').style.display = 'none'; }
+        function closeModal() {
+            const isSlotOpen = document.getElementById('slot-container').style.display === 'flex';
+            document.getElementById('modal-overlay').style.display = 'none';
+            if (isSlotOpen) {
+                document.getElementById('slot-container').style.display = 'none';
+                nextQuestionLogic();
+            }
+        }
         
         function showEndScreen() {
             stopDrone();
