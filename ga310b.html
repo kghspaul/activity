@@ -810,6 +810,467 @@
             text-align: center;
             animation: popIn 0.25s;
         }
+
+        /* =========================================================
+           📱 FULL RESPONSIVE & VIEWPORT-FIT LAYOUT (v4)
+           ========================================================= */
+        html, body {
+            height: 100dvh;
+            height: 100vh;
+            overflow: hidden;
+        }
+        #app {
+            margin: clamp(6px, 1.2vh, 16px);
+            border-radius: clamp(14px, 2vw, 26px);
+            min-height: 0;
+        }
+        #main-content {
+            min-width: 0;
+            min-height: 0;
+        }
+        .sidebar {
+            min-width: clamp(200px, 22vw, 270px);
+            max-width: 310px;
+            padding: clamp(10px, 1.4vh, 16px);
+            box-sizing: border-box;
+        }
+        .sidebar-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 4px;
+            flex-shrink: 0;
+        }
+        .btn-settings-mini {
+            border: 2px solid var(--dark);
+            background: #fff;
+            color: var(--dark);
+            border-radius: 999px;
+            padding: 4px 10px;
+            font-size: 0.85rem;
+            font-weight: 800;
+            cursor: pointer;
+            box-shadow: 2px 2px 0 var(--dark);
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            white-space: nowrap;
+        }
+        .btn-settings-mini:hover { background: var(--primary); transform: translateY(-1px); }
+        .btn-settings-mini:active { transform: translate(2px, 2px); box-shadow: none; }
+
+        .hp-container {
+            padding-top: clamp(44px, 6.8vh, 62px);
+            padding-bottom: clamp(20px, 2.8vh, 26px);
+            min-height: 0;
+        }
+        .auctioneer-container {
+            margin-top: clamp(8px, 1.4vh, 18px);
+            padding-top: clamp(8px, 1.2vh, 14px);
+        }
+        .auctioneer-art {
+            width: clamp(82px, 11vh, 122px);
+            height: clamp(64px, 8.6vh, 96px);
+        }
+        .speech-bubble {
+            font-size: clamp(0.85rem, 1.65vh, 1.12rem);
+            padding: clamp(8px, 1.2vh, 13px);
+            margin-top: clamp(6px, 1vh, 10px);
+            min-height: clamp(42px, 6vh, 56px);
+            border-radius: 18px;
+        }
+
+        /* Screens: avoid top-clipping flexbox bug */
+        .screen {
+            justify-content: safe center;
+            overflow-y: auto;
+            box-sizing: border-box;
+        }
+        #setup-screen {
+            justify-content: safe center;
+            overflow-y: auto;
+            padding: clamp(8px, 1.6vh, 18px);
+            gap: clamp(4px, 1vh, 10px);
+        }
+        .setup-card {
+            padding: clamp(12px, 2vh, 20px) clamp(14px, 2.4vw, 26px);
+        }
+        .setup-fields {
+            gap: clamp(8px, 1.4vw, 14px);
+            margin: clamp(8px, 1.4vh, 14px) 0 clamp(10px, 1.6vh, 16px) 0;
+        }
+        .setup-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .setup-actions .btn {
+            flex: 1 1 200px;
+            padding: clamp(9px, 1.4vh, 12px) 16px;
+            font-size: clamp(0.95rem, 1.8vh, 1.15rem);
+        }
+
+        #game-screen {
+            justify-content: flex-start;
+            overflow: hidden;
+        }
+        .game-top-bar {
+            width: 100%;
+            flex-shrink: 0;
+            box-sizing: border-box;
+            padding: clamp(6px, 1vh, 10px) clamp(12px, 2vw, 24px);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            border-bottom: 2px solid #ccc;
+            background: rgba(255,255,255,0.45);
+            z-index: 20;
+        }
+        .game-top-bar .btn {
+            padding: clamp(6px, 1vh, 10px) clamp(12px, 1.5vw, 18px);
+            font-size: clamp(0.85rem, 1.6vh, 1rem);
+        }
+        .stage {
+            flex: 1;
+            min-height: 0;
+            height: auto;
+            overflow-y: auto;
+            justify-content: safe center;
+            padding: clamp(8px, 1.4vh, 16px) clamp(10px, 1.8vw, 20px);
+            box-sizing: border-box;
+        }
+        .q-card {
+            padding: clamp(12px, 2vh, 20px) clamp(14px, 2vw, 24px);
+            margin: clamp(12px, 1.8vh, 18px) 0 clamp(6px, 1vh, 12px) 0;
+            width: 96%;
+            box-sizing: border-box;
+            border-radius: clamp(18px, 2.4vw, 28px);
+        }
+        .sentence {
+            font-size: clamp(1.25rem, 3.1vh, 2.3rem);
+            line-height: 1.28;
+            margin: clamp(6px, 1vh, 14px) 0;
+        }
+        .price-dock {
+            padding: clamp(5px, 0.9vh, 10px) clamp(12px, 1.8vw, 20px);
+            gap: clamp(10px, 1.5vw, 18px);
+            margin-bottom: clamp(6px, 1.2vh, 14px);
+        }
+        .price-input {
+            font-size: clamp(1.45rem, 3.1vh, 2.25rem);
+            width: clamp(110px, 14vw, 170px);
+            min-width: 96px;
+        }
+        .team-grid {
+            grid-template-columns: repeat(auto-fit, minmax(clamp(105px, 13vw, 135px), 1fr));
+            gap: clamp(6px, 1vh, 10px);
+        }
+        .team-btn {
+            padding: clamp(6px, 1vh, 10px);
+            border-radius: 16px;
+        }
+        .team-name { font-size: clamp(0.95rem, 1.7vh, 1.18rem); }
+        .team-money { font-size: clamp(1.1rem, 2.1vh, 1.45rem); }
+        #btn-pass {
+            margin-top: clamp(8px, 1.5vh, 16px) !important;
+            padding: clamp(8px, 1.2vh, 12px) 22px;
+            font-size: clamp(0.95rem, 1.7vh, 1.1rem);
+        }
+
+        /* Result & Popups: always fit & scroll cleanly */
+        .overlay, #allin-confirm-overlay, #demo-reset-overlay, #rules-intro-overlay, #elim-overlay, #crash-warning-screen {
+            justify-content: safe center;
+            overflow-y: auto;
+            padding: clamp(12px, 2vh, 24px);
+            box-sizing: border-box;
+        }
+        .result-art { max-height: clamp(78px, 15vh, 145px); }
+        .result-title { font-size: clamp(1.6rem, 3.6vh, 2.5rem); }
+        .result-sub { font-size: clamp(1.05rem, 2.1vh, 1.45rem); }
+        .note-box {
+            padding: clamp(10px, 1.6vh, 16px) clamp(12px, 2vw, 20px);
+            font-size: clamp(1.05rem, 2.3vh, 1.75rem);
+            margin: clamp(6px, 1vh, 10px) 0;
+            box-sizing: border-box;
+        }
+        .rules-intro-card, .allin-confirm-card, .demo-reset-card, .elim-card {
+            padding: clamp(16px, 2.6vh, 30px) clamp(18px, 3vw, 34px);
+            box-sizing: border-box;
+        }
+        .rules-list {
+            font-size: clamp(0.95rem, 1.9vh, 1.16rem);
+            padding: clamp(10px, 1.6vh, 16px) clamp(14px, 2vw, 22px);
+            margin: clamp(8px, 1.4vh, 14px) 0 clamp(12px, 2vh, 20px) 0;
+        }
+
+        /* Modal Overlay (Unlucky Dog / Cushion / Slot) */
+        .modal-overlay {
+            justify-content: safe center;
+            overflow-y: auto;
+            padding: clamp(14px, 2.2vh, 26px) clamp(14px, 2.5vw, 30px);
+            box-sizing: border-box;
+            gap: clamp(6px, 1.1vh, 12px);
+        }
+        #modal-title {
+            font-size: clamp(1.5rem, 3.6vh, 2.5rem) !important;
+            margin: 0;
+            text-align: center;
+        }
+        .modal-art {
+            max-height: clamp(68px, 13vh, 120px);
+            margin: 2px 0;
+        }
+        #modal-sub {
+            font-size: clamp(1rem, 2.1vh, 1.35rem) !important;
+            margin-bottom: clamp(4px, 0.9vh, 10px) !important;
+            width: 92% !important;
+            max-width: 820px;
+        }
+        .unlucky-sentence-box {
+            background: white;
+            color: #2d3436;
+            padding: clamp(10px, 1.6vh, 16px) clamp(14px, 2vw, 22px);
+            border-radius: 14px;
+            font-size: clamp(1.15rem, 2.6vh, 1.75rem);
+            font-weight: 900;
+            line-height: 1.3;
+            margin-top: 6px;
+        }
+        .roulette-grid {
+            gap: clamp(8px, 1.2vh, 14px);
+            margin: clamp(8px, 1.5vh, 18px) 0;
+            width: 90%;
+            max-width: 760px;
+        }
+        .roulette-cell {
+            padding: clamp(10px, 1.8vh, 18px);
+            font-size: clamp(1.05rem, 2.1vh, 1.45rem);
+            min-width: 0;
+        }
+        .judgment-actions {
+            display: none;
+            gap: clamp(10px, 2vw, 20px);
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-top: clamp(6px, 1.2vh, 14px);
+        }
+        .judgment-actions .btn {
+            font-size: clamp(1.1rem, 2.3vh, 1.65rem) !important;
+            padding: clamp(10px, 1.7vh, 16px) clamp(20px, 3vw, 36px) !important;
+        }
+        #btn-modal-close {
+            margin-top: clamp(8px, 1.5vh, 18px) !important;
+        }
+        .slot-container {
+            height: auto;
+            max-height: 92%;
+            overflow-y: auto;
+            padding: clamp(12px, 2vh, 20px);
+            box-sizing: border-box;
+        }
+
+        /* Unlucky Dog Explanation: 100% Opaque Cover (No Blur/Translucency) */
+        .notes-reveal {
+            margin-top: clamp(4px, 1vh, 10px);
+            padding: clamp(10px, 1.6vh, 16px) clamp(16px, 2.4vw, 26px);
+            border: 3px solid #FFC312;
+            border-radius: 16px;
+            background: #2d3436;
+            color: #FFC312;
+            cursor: pointer;
+            filter: none !important;
+            opacity: 1 !important;
+            width: 90%;
+            max-width: 780px;
+            box-sizing: border-box;
+            text-align: center;
+            transition: background 0.2s, transform 0.15s;
+        }
+        .notes-reveal:hover {
+            filter: none !important;
+            background: #1e272e;
+            transform: scale(1.01);
+        }
+        .notes-reveal #unlucky-notes-cover {
+            display: block;
+            font-size: clamp(0.95rem, 1.9vh, 1.2rem);
+            font-weight: 900;
+            letter-spacing: 0.5px;
+        }
+        .notes-reveal #unlucky-notes-text {
+            display: none !important;
+        }
+        .notes-reveal.revealed-huge {
+            filter: none !important;
+            cursor: pointer;
+            border: 4px solid #FFC312;
+            background: #fff;
+            color: #d63031;
+            margin: clamp(6px, 1.2vh, 14px) auto;
+        }
+        .notes-reveal.revealed-huge #unlucky-notes-cover {
+            display: none;
+        }
+        .notes-reveal.revealed-huge #unlucky-notes-text {
+            display: block !important;
+            font-size: clamp(1.15rem, 2.5vh, 1.95rem);
+            font-weight: 900;
+            line-height: 1.3;
+            color: #d63031;
+            white-space: normal;
+        }
+
+        /* ⚙️ Global Settings Modal */
+        #settings-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(20, 20, 30, 0.85);
+            backdrop-filter: blur(4px);
+            z-index: 600;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            box-sizing: border-box;
+        }
+        .settings-card {
+            background: var(--card-bg);
+            border: 5px solid var(--dark);
+            border-radius: 26px;
+            box-shadow: 10px 10px 0 rgba(0,0,0,0.35);
+            padding: clamp(18px, 2.8vh, 28px) clamp(20px, 3vw, 32px);
+            width: 92%;
+            max-width: 480px;
+            text-align: center;
+            position: relative;
+            animation: popIn 0.2s;
+        }
+        .settings-presets {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            justify-content: center;
+            margin: 10px 0 14px 0;
+        }
+        .preset-chip {
+            border: 2px solid var(--dark);
+            background: #fff;
+            color: var(--dark);
+            border-radius: 999px;
+            padding: 6px 14px;
+            font-size: 0.95rem;
+            font-weight: 800;
+            cursor: pointer;
+        }
+        .preset-chip:hover { background: var(--primary); }
+
+        @media (max-width: 900px) {
+            .sidebar { min-width: 190px; }
+            .setup-fields { grid-template-columns: 1fr; }
+        }
+        @media (max-height: 680px) {
+            .timer-widget { width: 72px; height: 72px; top: 8px; right: 8px; }
+            .timer-input { font-size: 1.35rem; width: 42px; }
+            .setup-banner-art { max-height: 110px; }
+        }
+
+        /* =========================================================
+           🔎 BACK-ROW CLASSROOM VISIBILITY BOOST (v5)
+           ========================================================= */
+        .q-card {
+            padding: clamp(10px, 1.7vh, 18px) clamp(14px, 2vw, 24px);
+            margin: clamp(10px, 1.5vh, 16px) 0 clamp(6px, 1vh, 10px) 0;
+        }
+        #q-badge {
+            font-size: clamp(0.95rem, 1.8vh, 1.2rem) !important;
+        }
+        .sentence {
+            font-size: clamp(1.65rem, 4.1vh, 3.05rem);
+            line-height: 1.24;
+            margin: clamp(4px, 0.9vh, 12px) 0;
+        }
+        .price-dock {
+            padding: clamp(4px, 0.8vh, 9px) clamp(12px, 1.8vw, 20px);
+            margin-bottom: clamp(6px, 1vh, 12px);
+        }
+        .price-input {
+            font-size: clamp(1.85rem, 3.9vh, 2.85rem);
+            width: clamp(125px, 15vw, 195px);
+        }
+        #instruction-text {
+            font-size: clamp(1.05rem, 2.1vh, 1.35rem);
+            margin: 2px 0 6px 0;
+        }
+        .underdog-banner {
+            font-size: clamp(1.05rem, 2.1vh, 1.4rem);
+            padding: 5px 18px;
+        }
+        .team-name { font-size: clamp(1.1rem, 2.1vh, 1.4rem); }
+        .team-money { font-size: clamp(1.35rem, 2.6vh, 1.8rem); }
+
+        /* Result Overlay */
+        .result-art { max-height: clamp(66px, 12.5vh, 120px); }
+        .result-title { font-size: clamp(2rem, 4.4vh, 3.1rem); }
+        .result-sub { font-size: clamp(1.3rem, 2.7vh, 1.95rem); }
+        .note-box {
+            padding: clamp(10px, 1.5vh, 16px) clamp(14px, 2vw, 22px);
+            font-size: clamp(1.45rem, 3.2vh, 2.45rem);
+            line-height: 1.26;
+        }
+        .note-box > div {
+            font-size: inherit !important;
+            line-height: 1.26 !important;
+        }
+
+        /* Unlucky Dog / Cushion / Slot Modal */
+        #modal-title {
+            font-size: clamp(1.85rem, 4.2vh, 3rem) !important;
+        }
+        .modal-art {
+            max-height: clamp(56px, 10.5vh, 98px);
+        }
+        #modal-sub {
+            font-size: clamp(1.15rem, 2.4vh, 1.6rem) !important;
+        }
+        .unlucky-sentence-box {
+            font-size: clamp(1.5rem, 3.6vh, 2.55rem);
+            line-height: 1.25;
+            padding: clamp(10px, 1.5vh, 16px) clamp(14px, 2vw, 22px);
+        }
+        .notes-reveal #unlucky-notes-cover {
+            font-size: clamp(1.1rem, 2.2vh, 1.45rem);
+        }
+        .notes-reveal.revealed-huge #unlucky-notes-text {
+            font-size: clamp(1.45rem, 3.2vh, 2.4rem);
+            line-height: 1.26;
+        }
+        .roulette-cell {
+            font-size: clamp(1.25rem, 2.5vh, 1.75rem);
+        }
+        .judgment-actions .btn {
+            font-size: clamp(1.25rem, 2.7vh, 1.95rem) !important;
+            padding: clamp(10px, 1.6vh, 16px) clamp(22px, 3vw, 38px) !important;
+        }
+
+        /* Rules & All-In Overlays */
+        .rules-list {
+            font-size: clamp(1.15rem, 2.35vh, 1.52rem);
+            line-height: 1.5;
+        }
+        .allin-confirm-title { font-size: clamp(1.6rem, 3.4vh, 2.35rem); }
+        .allin-confirm-msg { font-size: clamp(1.25rem, 2.6vh, 1.75rem); }
+        .allin-compare-box { font-size: clamp(1.05rem, 2.1vh, 1.3rem); }
+
+        /* Sidebar */
+        .speech-bubble {
+            font-size: clamp(1rem, 2vh, 1.34rem);
+            line-height: 1.35;
+        }
+        .hp-value { font-size: clamp(0.95rem, 1.75vh, 1.22rem); }
+        .hp-label { font-size: clamp(0.88rem, 1.55vh, 1.05rem); }
     </style>
 </head>
 <body>
@@ -863,12 +1324,15 @@
                             <input type="number" id="defaultTimer" value="20">
                         </div>
                     </div>
-                    <button class="btn btn-primary" onclick="startGame()" style="width: 100%; padding: 12px 24px; font-size: 1.2rem;">🚀 (Enter) START GAME</button>
+                    <div class="setup-actions">
+                        <button class="btn btn-primary" onclick="startGame(false)">🚀 (Enter) START GAME</button>
+                        <button id="btn-setup-skip-demo" class="btn btn-blue" onclick="startGame(true)">⏭️ SKIP DEMO (直接 Q1)</button>
+                    </div>
                 </div>
             </div>
 
             <div id="game-screen" class="screen">
-                <div style="width: 100%; padding: 10px 30px; display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #ccc;">
+                <div class="game-top-bar">
                     <div style="display: flex; gap: 10px; align-items: center;">
                         <button class="btn" onclick="undo()">↩️ Undo</button>
                         <button id="btn-skip-demo-bar" class="btn btn-blue" style="display:none; padding: 10px 18px; font-size: 1rem;" onclick="skipDemoMode()">⏭️ Skip Demo</button>
@@ -926,7 +1390,7 @@
                 <img id="modal-art" class="modal-art" alt="Event">
                 <div id="modal-sub" style="font-size:1.5rem; margin-bottom:14px; width: 80%; text-align: center;">Spinning...</div>
                 <div id="unlucky-notes-area" class="notes-reveal" style="display:none;" onclick="toggleUnluckyNote()" title="Click or press T to reveal">
-                    <div style="font-size:1rem; color:#888;">CORRECTION (Click or Press T)</div>
+                    <div id="unlucky-notes-cover">🔒 EXPLANATION HIDDEN — Click or Press (T) to Reveal</div>
                     <span id="unlucky-notes-text"></span>
                 </div>
                 
@@ -1011,7 +1475,10 @@
         </div>
 
         <div class="sidebar">
-            <h3 style="text-align: center; margin: 0; font-size: 1rem;">🏆 LIVE STATUS</h3>
+            <div class="sidebar-header">
+                <h3 style="margin: 0; font-size: 1rem;">🏆 LIVE STATUS</h3>
+                <button class="btn-settings-mini" onclick="openSettingsModal()" title="遊戲設定 (調整預設倒數時間)">⚙️ 設定</button>
+            </div>
             <div class="hp-container" id="hp-container"></div>
             <div class="auctioneer-container">
                 <img id="auctioneer-art" class="auctioneer-art" alt="Auctioneer">
@@ -1026,6 +1493,31 @@
         </div>
     </div>
         
+    <div id="settings-overlay">
+        <div class="settings-card">
+            <div class="top-close-btn" style="top: -16px; right: -16px; width: 42px; height: 42px; font-size: 1.2rem;" onclick="closeSettingsModal()">✕</div>
+            <h2 style="margin: 0 0 12px 0; font-size: 1.7rem; font-weight: 900; color: var(--dark);">⚙️ 遊戲設定 (Settings)</h2>
+            <div style="text-align: left; font-weight: 800; font-size: 1.05rem; margin-bottom: 4px;">⏳ 預設倒數時間（秒 / Default Timer）</div>
+            <input type="number" id="settings-timer-input" value="20" min="3" max="300" style="margin: 6px 0 8px 0;">
+            <div class="settings-presets">
+                <button type="button" class="preset-chip" onclick="setSettingsTimerVal(10)">10s</button>
+                <button type="button" class="preset-chip" onclick="setSettingsTimerVal(15)">15s</button>
+                <button type="button" class="preset-chip" onclick="setSettingsTimerVal(20)">20s</button>
+                <button type="button" class="preset-chip" onclick="setSettingsTimerVal(30)">30s</button>
+                <button type="button" class="preset-chip" onclick="setSettingsTimerVal(45)">45s</button>
+                <button type="button" class="preset-chip" onclick="setSettingsTimerVal(60)">60s</button>
+            </div>
+            <label style="display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 700; font-size: 0.98rem; margin-bottom: 18px; cursor: pointer;">
+                <input type="checkbox" id="settings-apply-now" checked style="width: auto; margin: 0; transform: scale(1.2);">
+                若目前正在倒數，立即套用新秒數
+            </label>
+            <div style="display: flex; gap: 12px; justify-content: center;">
+                <button class="btn btn-green" style="flex: 1;" onclick="saveSettings()">💾 儲存</button>
+                <button class="btn btn-pass" style="flex: 1;" onclick="closeSettingsModal()">取消</button>
+            </div>
+        </div>
+    </div>
+
     <div id="print-area">
         <h1>310b — Grammar Auction Items</h1>
         <table id="print-table">
@@ -1564,7 +2056,7 @@
         }
         function loadFile(input) {
             const file=input.files[0]; if(!file)return; const reader=new FileReader();
-            reader.onload=function(e){try{questions=parseCSV(e.target.result);const btn=document.getElementById('btn-load-csv');if(btn)btn.innerText=`📂 Load CSV (已載入 ${questions.length} 題)`;alert(`📚 Loaded ${questions.length} questions!`);}catch(err){alert("CSV Error");}};
+            reader.onload=function(e){try{questions=parseCSV(e.target.result);const btn=document.getElementById('btn-load-csv');if(btn)btn.innerText=`📂 Load CSV (已載入 ${questions.length} 題)`;const skipBtn=document.getElementById('btn-setup-skip-demo');if(skipBtn)skipBtn.style.display=(questions.some(q=>q.isDemo)&&questions.some(q=>!q.isDemo))?'inline-flex':'none';alert(`📚 Loaded ${questions.length} questions!`);}catch(err){alert("CSV Error");}};
             reader.readAsText(file);
         }
 
@@ -1585,7 +2077,7 @@
              }, 2000);
         };
 
-        function startGame() {
+        function startGame(skipDemo = false) {
             if (questions.length === 0) return alert("Please load CSV first!");
             const count = parseInt(document.getElementById('teamCount').value); 
             startMoneyAmount = parseInt(document.getElementById('startMoney').value);
@@ -1598,6 +2090,14 @@
             historyStack=[]; currentQ=0; consecutiveWrongs=0; loadVoices(); 
             initHpBars();
             startDrone();
+            if (skipDemo) {
+                const firstRealIdx = questions.findIndex(q => !q.isDemo);
+                if (firstRealIdx !== -1) {
+                    currentQ = firstRealIdx;
+                    renderGame();
+                    return;
+                }
+            }
             showRulesIntro();
         }
 
@@ -2534,23 +3034,28 @@
                 unluckyVictim = victim; 
                 victim.money -= cost; updateHpBars();
                 const q = questions[currentQ];
-                
-                document.getElementById('modal-sub').innerHTML = 
-                    `<div style="font-size: 1.2rem; color:#aaa; margin-bottom:10px;">${victim.name} pays $${cost} to attempt rescue!</div>
-                     <div style="background:white; color:#2d3436; padding:15px; border-radius:10px; font-size:1.8rem; font-weight:bold;">${q.sentence}</div>`;
-                
-                const notesArea = document.getElementById('unlucky-notes-area');
-                document.getElementById('unlucky-notes-text').innerText = q.notes;
-                notesArea.className = "notes-reveal"; // Reset
-                notesArea.style.display = 'block';
+                document.getElementById('modal-sub').innerHTML =
+                    `<div style="font-size: 1.25rem; color:#FFC312; font-weight:900;">🎯 ${victim.name} is the Unlucky Dog! (-$${cost})</div>`;
 
-                const unluckyLine = `${victim.name}, you're the Unlucky Dog! Pay half price. You have ${defaultTimer} seconds to fix this sentence. Go!`;
-                setBubble(`${victim.name} is the Unlucky Dog! (${defaultTimer}s)`, `${victim.name} 是倒楣鬼！限時 ${defaultTimer} 秒更正句子！`);
-                speak(unluckyLine, 1.08, 1.05);
-                document.getElementById('judgment-area').style.display = 'flex';
-                
-                // 🔥 MODIFIED: Start timer logic again for Unlucky Dog
-                initTimer(defaultTimer);
+                setTimeout(() => {
+                    document.getElementById('roulette-container').style.display = 'none';
+                    document.getElementById('modal-sub').innerHTML = 
+                        `<div style="font-size: clamp(0.95rem, 1.8vh, 1.15rem); color:#ffd32a; font-weight:800; margin-bottom:6px;">${victim.name} pays $${cost} to attempt rescue!</div>
+                         <div class="unlucky-sentence-box">${q.sentence}</div>`;
+                    
+                    const notesArea = document.getElementById('unlucky-notes-area');
+                    document.getElementById('unlucky-notes-text').innerText = q.notes;
+                    notesArea.className = "notes-reveal"; // Reset (fully covered)
+                    notesArea.style.display = 'block';
+
+                    const unluckyLine = `${victim.name}, you're the Unlucky Dog! Pay half price. You have ${defaultTimer} seconds to fix this sentence. Go!`;
+                    setBubble(`${victim.name} is the Unlucky Dog! (${defaultTimer}s)`, `${victim.name} 是倒楣鬼！限時 ${defaultTimer} 秒更正句子！`);
+                    speak(unluckyLine, 1.08, 1.05);
+                    document.getElementById('judgment-area').style.display = 'flex';
+                    
+                    // 🔥 MODIFIED: Start timer logic again for Unlucky Dog
+                    initTimer(defaultTimer);
+                }, 650);
             });
         }
 
@@ -2646,8 +3151,75 @@
             setTimeout(() => window.print(), 100);
         }
 
+        // --- ⚙️ Global Settings Modal ---
+        let timerWasRunningBeforeSettings = false;
+
+        function openSettingsModal() {
+            timerWasRunningBeforeSettings = isTimerRunning;
+            if (isTimerRunning) pauseTimer();
+            const inp = document.getElementById('settings-timer-input');
+            const setupInp = document.getElementById('defaultTimer');
+            const val = (setupInp && parseInt(setupInp.value) > 0 && document.getElementById('setup-screen').classList.contains('active'))
+                ? parseInt(setupInp.value)
+                : defaultTimer;
+            inp.value = val;
+            document.getElementById('settings-overlay').style.display = 'flex';
+            setTimeout(() => { inp.focus(); inp.select(); }, 30);
+        }
+
+        function setSettingsTimerVal(sec) {
+            document.getElementById('settings-timer-input').value = sec;
+        }
+
+        function saveSettings() {
+            const inp = document.getElementById('settings-timer-input');
+            let newSec = parseInt(inp.value);
+            if (isNaN(newSec) || newSec < 3) newSec = 3;
+            if (newSec > 300) newSec = 300;
+            defaultTimer = newSec;
+            const setupInp = document.getElementById('defaultTimer');
+            if (setupInp) setupInp.value = newSec;
+
+            // Update rules intro text if currently visible
+            if (document.getElementById('rules-intro-overlay').style.display === 'flex') {
+                const hasDemo = questions.some(q => q.isDemo);
+                const moneyStr = `$${startMoneyAmount.toLocaleString()}`;
+                document.getElementById('rules-intro-list').innerHTML = `
+                    <div>💵 Each team starts with <strong>${moneyStr}</strong>.</div>
+                    <div>🔍 Some sentences are <strong>correct</strong>, some have a <strong>grammar mistake</strong>. Only buy the correct ones!</div>
+                    <div>✋ Raise your hand to bid (+$50 each time). You have <strong>${defaultTimer} seconds</strong> per round.</div>
+                    ${hasDemo ? '<div style="color:#0652DD;">🎯 3 quick demo rounds first — money will reset after the demo!</div>' : ''}
+                `;
+            }
+
+            const applyNow = document.getElementById('settings-apply-now').checked;
+            const widgetVisible = !document.getElementById('game-timer').classList.contains('hidden');
+            document.getElementById('settings-overlay').style.display = 'none';
+
+            if (applyNow && widgetVisible) {
+                initTimer(defaultTimer);
+            } else if (timerWasRunningBeforeSettings && widgetVisible && currentTimerVal > 0) {
+                startTimerLogic();
+            }
+        }
+
+        function closeSettingsModal() {
+            document.getElementById('settings-overlay').style.display = 'none';
+            const widgetVisible = !document.getElementById('game-timer').classList.contains('hidden');
+            if (timerWasRunningBeforeSettings && widgetVisible && currentTimerVal > 0) {
+                startTimerLogic();
+            }
+        }
+
         // --- ⌨️ 鍵盤事件處理 ---
         document.addEventListener('keydown', function(event) {
+            const isSettingsOpen = document.getElementById('settings-overlay').style.display === 'flex';
+            if (isSettingsOpen) {
+                if (event.key === 'Escape') { event.preventDefault(); closeSettingsModal(); }
+                else if (event.key === 'Enter') { event.preventDefault(); saveSettings(); }
+                return;
+            }
+
             // 如果在輸入框中，不處理快捷鍵
             if (event.target.tagName === 'INPUT' || event.target.tagName === 'TEXTAREA') {
                 return;
