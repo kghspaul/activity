@@ -132,8 +132,6 @@
         .team-name { font-size: 1.2rem; font-weight: bold; }
         .team-money { font-size: 1.5rem; font-weight: 900; color: #EA2027; }
         
-        body.all-in-mode .team-btn { background: #EA2027; border-color: #FFC312; color: white; animation: pulse 0.5s infinite alternate; }
-        body.all-in-mode .team-money { color: #FFC312; }
         @keyframes pulse { from { transform: scale(1); box-shadow: 0 0 10px #EA2027; } to { transform: scale(1.02); box-shadow: 0 0 20px #FFC312; } }
 
         /* Sidebar Elements */
@@ -569,17 +567,6 @@
             background: #fff;
             margin: 0 auto 14px auto;
         }
-        .allin-chip-art {
-            display: none;
-            height: 52px;
-            border-radius: 14px;
-            border: 3px solid #FFC312;
-            box-shadow: 0 0 12px rgba(255, 195, 18, 0.7);
-            vertical-align: middle;
-        }
-        body.all-in-mode .allin-chip-art {
-            display: inline-block;
-        }
 
         /* 讓結果頁自動顯示說明時版面更舒適不超出螢幕 */
         .overlay {
@@ -778,6 +765,51 @@
         .tts-btn:hover { background: var(--primary); transform: translateY(-2px); }
         .tts-btn:active { transform: translate(2px, 2px); box-shadow: none; }
         .tts-btn.paused { background: #EA2027; color: #fff; }
+
+        /* 🚫 Disabled & Eliminated States */
+        .btn:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+            filter: grayscale(0.5);
+            transform: none !important;
+        }
+        .team-btn.eliminated {
+            opacity: 0.45;
+            cursor: not-allowed;
+            pointer-events: none;
+            background: #dfe6e9 !important;
+            border-color: #636e72 !important;
+            color: #636e72 !important;
+            animation: none !important;
+            box-shadow: none !important;
+        }
+        .team-btn.eliminated .team-money { color: #636e72 !important; }
+
+        /* 💀 Elimination Overlay */
+        #elim-overlay {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(20, 0, 0, 0.9);
+            backdrop-filter: blur(5px);
+            z-index: 280;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        .elim-card {
+            background: var(--card-bg);
+            border: 5px solid #EA2027;
+            border-radius: 30px;
+            box-shadow: 0 0 35px rgba(234, 32, 39, 0.55);
+            padding: 32px 38px;
+            max-width: 580px;
+            width: 92%;
+            text-align: center;
+            animation: popIn 0.25s;
+        }
     </style>
 </head>
 <body>
@@ -853,8 +885,6 @@
                         <input type="number" id="price-input" class="price-input" value="200" onchange="manualPriceChange()" oninput="validatePriceLimit()">
                         
                         <button class="btn" onclick="adjustPrice(50)" style="border-radius: 50%; width: 50px; height: 50px; padding:0;">+</button>
-                        <button id="btn-all-in" class="btn btn-primary" onclick="toggleAllIn()" style="margin-left: 15px; border: 2px solid #fff;">🔥 (X) x2 Stakes</button>
-                        <img id="allin-chip-art" class="allin-chip-art" alt="All-In">
                     </div>
 
                     <p id="instruction-text" style="font-weight: bold; color: var(--dark); margin-bottom: 5px;">👇 CLICK TEAM TO BUY 👇</p>
@@ -963,6 +993,15 @@
                 </div>
             </div>
 
+            <div id="elim-overlay">
+                <div class="elim-card">
+                    <div style="font-size: 4.5rem; margin-bottom: 6px;">💀</div>
+                    <h2 id="elim-title" style="font-size: 2.4rem; font-weight: 900; color: #EA2027; margin: 0 0 10px 0;">ELIMINATED!</h2>
+                    <div id="elim-msg" style="font-size: 1.4rem; font-weight: 800; color: var(--dark); line-height: 1.5; margin-bottom: 22px;"></div>
+                    <button id="btn-elim-ok" class="btn btn-primary" style="font-size: 1.3rem; padding: 14px 36px;" onclick="closeElimOverlay()">✅ (Enter / C) OK</button>
+                </div>
+            </div>
+
         </div>
 
         <div class="sidebar">
@@ -997,7 +1036,6 @@
         <div><span class="key">T</span> 顯示/隱藏註解 (Reveal)</div>
         <div><span class="key">U</span> Unlucky Dog</div>
         <div><span class="key">S</span> 找墊背的 (Finding a Cushion)</div>
-        <div><span class="key">X</span> 全押模式 (Double)</div>
         <div><span class="key">C</span> 關閉視窗 (Close)</div>
         <div><span class="key">1-9</span> 選擇 Team 1-9</div>
         <div><span class="key">Y</span> 正確 (Unlucky Dog)</div>
@@ -1025,7 +1063,6 @@
                 'setup-banner-art': 'squad',
                 'end-banner-art': 'squad',
                 'crash-art-img': 'crash',
-                'allin-chip-art': 'allin',
                 'allin-confirm-art': 'allin',
                 'slot-art': 'slot',
                 'auctioneer-art': 'crowd'
@@ -1555,7 +1592,6 @@
             }
 ];
         let questions = DEFAULT_QUESTIONS.map(q => ({ ...q })), teams=[], currentQ=0, currentPrice=0, historyStack=[], currentWinner=null;
-        let isAllInMode = false;
         let startMoneyAmount = 2000;
         let consecutiveWrongs = 0;
         let isCrashTriggered = false; 
@@ -1599,7 +1635,7 @@
         window.onload = function() {
              initArtAssets();
              teams = []; 
-             for(let i=1; i<=6; i++) teams.push({ id: i, name: `Team ${i}`, money: 2000, hasShifter: true });
+             for(let i=1; i<=6; i++) teams.push({ id: i, name: `Team ${i}`, money: 2000, hasShifter: true, eliminated: false });
              initHpBars();
              updateHpBars();
              
@@ -1620,7 +1656,7 @@
             if(tInput > 0) defaultTimer = tInput;
 
             teams = []; 
-            for(let i=1; i<=count; i++) teams.push({ id: i, name: `Team ${i}`, money: startMoneyAmount, hasShifter: true });
+            for(let i=1; i<=count; i++) teams.push({ id: i, name: `Team ${i}`, money: startMoneyAmount, hasShifter: true, eliminated: false });
             document.getElementById('setup-screen').classList.remove('active'); document.getElementById('game-screen').classList.add('active');
             historyStack=[]; currentQ=0; consecutiveWrongs=0; loadVoices(); 
             initHpBars();
@@ -1680,33 +1716,51 @@
         function undo() {
             if (historyStack.length === 0) return;
             const state = historyStack.pop(); teams = state.teams; currentQ = state.currentQ; consecutiveWrongs = state.cw; isCrashActive = state.crash;
-            renderGame(); document.getElementById('result-overlay').style.display = 'none'; document.getElementById('modal-overlay').style.display = 'none'; clearAllInCountdown(); document.getElementById('allin-confirm-overlay').style.display = 'none'; document.getElementById('demo-reset-overlay').style.display = 'none'; pendingBuyIdx = null;
+            renderGame(); document.getElementById('result-overlay').style.display = 'none'; document.getElementById('modal-overlay').style.display = 'none'; clearAllInCountdown(); document.getElementById('allin-confirm-overlay').style.display = 'none'; document.getElementById('demo-reset-overlay').style.display = 'none'; document.getElementById('elim-overlay').style.display = 'none'; pendingBuyIdx = null;
         }
 
-        function toggleAllIn() {
-            if(isCrashActive) return; 
-            isAllInMode = !isAllInMode;
-            renderAllInState();
+        function isTeamEliminated(t) {
+            return !!(t && (t.eliminated || t.money <= 0));
+        }
+
+        function checkEliminations() {
+            const newlyEliminated = [];
+            teams.forEach(t => {
+                if (!t.eliminated && t.money <= 0) {
+                    t.eliminated = true;
+                    newlyEliminated.push(t);
+                }
+            });
+            if (newlyEliminated.length === 0) return false;
+            updateHpBars();
+            const namesEn = newlyEliminated.map(t => t.name).join(' and ');
+            const namesZh = newlyEliminated.map(t => t.name).join('、');
+            document.getElementById('elim-title').innerText = `💀 ${namesEn.toUpperCase()} ELIMINATED!`;
+            document.getElementById('elim-msg').innerHTML =
+                `<strong>${namesZh}</strong> 剩餘金額小於或等於 $0，已被淘汰出局！<br>` +
+                `<span style="color:#636e72; font-size:1.15rem;">${namesEn} ${newlyEliminated.length > 1 ? 'are' : 'is'} out of money and eliminated from the game.</span>`;
+            document.getElementById('elim-overlay').style.display = 'flex';
+            document.getElementById('btn-elim-ok').focus();
+            playSound('alarm');
+            const elimLine = `Oh no! ${namesEn} ${newlyEliminated.length > 1 ? 'are' : 'is'} out of money and has been eliminated!`;
+            setBubble(elimLine, `💀 ${namesZh} 已被淘汰出局！`);
+            speak(elimLine, 1.05, 0.92);
+            return true;
+        }
+
+        function closeElimOverlay() {
+            document.getElementById('elim-overlay').style.display = 'none';
         }
 
         function renderAllInState() {
             const body = document.body;
-            const btn = document.getElementById('btn-all-in');
             const instruct = document.getElementById('instruction-text');
             if(isCrashActive) {
-                body.classList.add('crash-mode'); body.classList.remove('all-in-mode');
-                btn.style.background = '#000'; btn.innerText = '⚠️ HIGH RISK';
+                body.classList.add('crash-mode');
                 instruct.innerText = "🚨 HIGH RISK: WRONG = -2x PRICE 🚨";
                 setAuctioneerArt('crash');
-            } else if(isAllInMode) {
-                body.classList.remove('crash-mode'); body.classList.add('all-in-mode'); 
-                btn.style.background = '#000'; btn.innerText = '🛑 CANCEL';
-                instruct.innerText = "🔥 DOUBLE STAKES! COST 2X, WIN 2X! 🔥"; 
-                setAuctioneerArt('allin');
-                playSound('allin'); speak("Double Stakes!");
             } else {
-                body.classList.remove('crash-mode'); body.classList.remove('all-in-mode'); 
-                btn.style.background = '#eb4d4b'; btn.innerText = '🔥 x2 Stakes';
+                body.classList.remove('crash-mode');
                 instruct.innerText = "👇 CLICK TEAM TO BUY 👇";
                 setAuctioneerArt('crowd');
             }
@@ -1748,12 +1802,13 @@
             pInput.value = currentPrice;
             validatePriceLimit(); // Ensure initial price respects cap
 
-            // --- 🌟 檢查 Underdog Bonus 資格（最低分不超過 2 隊且非全員平手）---
-            const monies = teams.map(t => t.money);
-            const minMoney = Math.min(...monies);
-            const maxMoney = Math.max(...monies);
+            // --- 🌟 檢查 Underdog Bonus 資格（最低分不超過 2 隊且非全員平手，僅計未淘汰隊伍）---
+            const activeTeamsForUnderdog = teams.filter(t => !isTeamEliminated(t));
+            const monies = activeTeamsForUnderdog.map(t => t.money);
+            const minMoney = monies.length ? Math.min(...monies) : 0;
+            const maxMoney = monies.length ? Math.max(...monies) : 0;
             const underdogTeams = (maxMoney > minMoney)
-                ? teams.filter(t => t.money <= minMoney)
+                ? activeTeamsForUnderdog.filter(t => t.money <= minMoney)
                 : [];
             const isUnderdogActive = underdogTeams.length > 0 && underdogTeams.length <= 2;
 
@@ -1768,14 +1823,16 @@
 
             const grid = document.getElementById('team-grid'); grid.innerHTML = '';
             teams.forEach((t, idx) => {
-                const isTeamUnderdog = isUnderdogActive && t.money <= minMoney;
+                const elim = isTeamEliminated(t);
+                const isTeamUnderdog = !elim && isUnderdogActive && t.money <= minMoney;
                 const btn = document.createElement('div');
-                btn.className = isTeamUnderdog ? 'team-btn underdog-team' : 'team-btn';
-                const badge = t.hasShifter ? '' : '<span style="font-size:0.8rem; background:#ccc; color:white; padding:2px 5px; border-radius:4px;">Used</span>';
-                const teamNumber = `<span style="position:absolute; top:-5px; left:-5px; background:#FFC312; color:#000; width:20px; height:20px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:bold; font-size:0.8rem;">${idx + 1}</span>`;
+                btn.className = elim ? 'team-btn eliminated' : (isTeamUnderdog ? 'team-btn underdog-team' : 'team-btn');
+                const badge = (!elim && !t.hasShifter) ? '<span style="font-size:0.8rem; background:#ccc; color:white; padding:2px 5px; border-radius:4px;">Used</span>' : '';
+                const teamNumber = `<span style="position:absolute; top:-5px; left:-5px; background:${elim ? '#636e72' : '#FFC312'}; color:${elim ? '#fff' : '#000'}; width:20px; height:20px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:bold; font-size:0.8rem;">${idx + 1}</span>`;
                 const underdogBadge = isTeamUnderdog ? '<span class="underdog-badge">🔥 x1.5</span>' : '';
-                btn.innerHTML = `${teamNumber}${underdogBadge}<span class="team-name">${t.name}${badge}</span><span class="team-money">$${t.money}</span>`;
-                btn.onclick = () => handleBuy(idx); grid.appendChild(btn);
+                const moneyHtml = elim ? `<span class="team-money" style="font-size:1.05rem;">💀 ELIMINATED</span>` : `<span class="team-money">$${t.money}</span>`;
+                btn.innerHTML = `${teamNumber}${underdogBadge}<span class="team-name">${t.name}${badge}</span>${moneyHtml}`;
+                btn.onclick = elim ? null : () => handleBuy(idx); grid.appendChild(btn);
             });
             updateHpBars(); 
             updateDronePitch(0); if(audioCtx.state === 'suspended') audioCtx.resume();
@@ -1888,7 +1945,9 @@
         // --- 💵 Price Logic with Cap ---
         function getCap() {
             if(teams.length === 0) return 99999;
-            return Math.min(...teams.map(t => t.money));
+            const active = teams.filter(t => !isTeamEliminated(t));
+            if(active.length === 0) return 0;
+            return Math.min(...active.map(t => t.money));
         }
 
         function validatePriceLimit() {
@@ -1929,18 +1988,20 @@
 
         function handleBuy(idx) {
             document.activeElement.blur();
-            // 若處於股災模式或已手動開啟 All-In，直接執行購買
-            if (isCrashActive || isAllInMode) {
-                executeBuy(idx, isAllInMode && !isCrashActive);
+            const team = teams[idx];
+            if (!team || isTeamEliminated(team)) return;
+            // 若處於股災模式，直接執行購買
+            if (isCrashActive) {
+                executeBuy(idx, false);
                 return;
             }
             // 跳出英文提示：是否使用 All-in Mode (Double Stakes)
             pendingBuyIdx = idx;
             widgetHide(); // 尚未倒數完就點選隊伍，立即隱藏倒數計時器
-            const team = teams[idx];
             const q = questions[currentQ];
             const normalCost = currentPrice;
             const doubleCost = currentPrice * 2;
+            const canAllIn = team.money >= doubleCost;
 
             document.getElementById('allin-confirm-msg').innerHTML =
                 `<span style="color:#0652DD;">${team.name}</span>: Do you want to use <strong>All-in Mode (Double Stakes)</strong>?`;
@@ -1950,14 +2011,16 @@
                     <div style="font-size:1.25rem; margin-top:4px;">Cost: $${normalCost}</div>
                     <div style="color:#009432;">Win: +$${q.price}</div>
                 </div>
-                <div class="allin-compare-box double">
+                <div class="allin-compare-box double" style="${canAllIn ? '' : 'opacity:0.55;'}">
                     <div>🔥 All-in Mode (x2)</div>
                     <div style="font-size:1.25rem; margin-top:4px;">Cost: $${doubleCost}</div>
-                    <div style="color:#EA2027;">Win: +$${q.price * 2}</div>
+                    <div style="color:#EA2027;">${canAllIn ? `Win: +$${q.price * 2}` : `🚫 Not enough money ($${team.money})`}</div>
                 </div>
             `;
             document.getElementById('btn-confirm-normal').innerText = `✅ (Enter / N) No, Normal ($${normalCost})`;
-            document.getElementById('btn-confirm-allin').innerText = `🔥 (Y) Yes, All-In! ($${doubleCost})`;
+            const btnAllIn = document.getElementById('btn-confirm-allin');
+            btnAllIn.disabled = !canAllIn;
+            btnAllIn.innerText = canAllIn ? `🔥 (Y) Yes, All-In! ($${doubleCost})` : `🚫 All-In (Not enough money)`;
             document.getElementById('allin-confirm-overlay').style.display = 'flex';
             document.getElementById('btn-confirm-normal').focus();
             const badge = document.getElementById('allin-countdown');
@@ -1998,8 +2061,12 @@
         }
 
         function confirmBuyDecision(useAllIn) {
-            clearAllInCountdown();
             if (pendingBuyIdx === null) return;
+            if (useAllIn && teams[pendingBuyIdx].money < currentPrice * 2) {
+                playSound('wrong');
+                return;
+            }
+            clearAllInCountdown();
             const idx = pendingBuyIdx;
             pendingBuyIdx = null;
             document.getElementById('allin-confirm-overlay').style.display = 'none';
@@ -2093,7 +2160,8 @@
                     
                     // --- 🌟 Underdog Bonus Logic (最低分不超過 2 隊且非全員平手) ---
                     const originalMoney = team.money + paidAmount; 
-                    const allOriginalMonies = teams.map(t => (t.id === team.id) ? originalMoney : t.money);
+                    const activeForBonus = teams.filter(t => !isTeamEliminated(t) || t.id === team.id);
+                    const allOriginalMonies = activeForBonus.map(t => (t.id === team.id) ? originalMoney : t.money);
                     const minMoney = Math.min(...allOriginalMonies);
                     const maxMoney = Math.max(...allOriginalMonies);
                     const poorestCount = allOriginalMonies.filter(m => m <= minMoney).length;
@@ -2177,6 +2245,7 @@
             
             if(isWrongAction) { consecutiveWrongs++; if(consecutiveWrongs >= 3 && !isCrashActive) { isCrashTriggered = true; } }
             updateHpBars();
+            checkEliminations();
         }
 
         function toggleNote() { const box = document.getElementById('note-box'); box.style.display = (box.style.display === 'none' || box.style.display === '') ? 'block' : 'none'; }
@@ -2245,7 +2314,11 @@
                 card.className = 'selection-card'; // 預設每隊都不參加
                 card.dataset.id = t.id;
                 
-                if(t.money < 200) {
+                if(isTeamEliminated(t)) {
+                    card.className = 'selection-card disabled';
+                    card.innerHTML = `${t.name}<br><span style="color:red; font-size:0.8rem;">💀 Eliminated</span>`;
+                    card.onclick = null;
+                } else if(t.money < 200) {
                     card.className = 'selection-card disabled';
                     card.innerHTML = `${t.name}<br><span style="color:red; font-size:0.8rem;">Too Poor</span>`;
                     card.onclick = null;
@@ -2319,6 +2392,7 @@
                         speak("Aw, bad luck! Next team!", 1.05, 0.95);
                     }
                     updateHpBars();
+                    checkEliminations();
                     btn.disabled = false; btn.innerText = "➡️ (Enter) NEXT TEAM"; btn.className = "btn btn-green"; btn.onclick = renderBigSlot;
                 }
             }, 80);
@@ -2342,11 +2416,11 @@
                 teams.forEach(t => {
                     t.money = startMoneyAmount;
                     t.hasShifter = true;
+                    t.eliminated = false;
                 });
                 consecutiveWrongs = 0;
                 isCrashTriggered = false;
                 isCrashActive = false;
-                isAllInMode = false;
                 updateHpBars();
                 playSound('recover');
                 setAuctioneerArt('squad');
@@ -2457,13 +2531,15 @@
             teams[currentWinner].money += helpAmount; 
             updateHpBars();
 
-            const victims = teams.filter(t => t.id !== teams[currentWinner].id);
+            const victims = teams.filter(t => t.id !== teams[currentWinner].id && !isTeamEliminated(t));
+            if (victims.length === 0) return;
             const mArt = document.getElementById("modal-art"); mArt.src = ART.cushion; mArt.style.display = "block"; setAuctioneerArt("cushion");
             setBubble("Let's spin! Who is the lucky cushion?", "開轉！誰是幸運的墊背？");
             speak("Let's spin! Who is the lucky cushion?", 1.08, 1.05);
             openRoulette(victims, "🛡️ 找墊背的 (Finding a Cushion)", (victim) => {
                 victim.money -= helpAmount; 
                 updateHpBars();
+                checkEliminations();
                 
                 document.getElementById('modal-sub').innerHTML = 
                     `Winner refunds $${helpAmount}<br>${victim.name} pays $${helpAmount} (Shared Fate!)`;
@@ -2481,7 +2557,9 @@
             document.getElementById('btn-unlucky').style.display = 'none';
             const cost = Math.floor(currentPrice / 2);
             const mArt = document.getElementById("modal-art"); mArt.src = ART.pass; mArt.style.display = "block"; setAuctioneerArt("pass");
-            openRoulette(teams, "🐕 UNLUCKY DOG", (victim) => {
+            const activeCandidates = teams.filter(t => !isTeamEliminated(t));
+            if (activeCandidates.length === 0) return;
+            openRoulette(activeCandidates, "🐕 UNLUCKY DOG", (victim) => {
                 unluckyVictim = victim; 
                 victim.money -= cost; updateHpBars();
                 const q = questions[currentQ];
@@ -2539,6 +2617,7 @@
             }
             
             updateHpBars();
+            checkEliminations();
             
             setTimeout(() => {
                 document.getElementById('btn-modal-close').style.display = 'inline-flex';
@@ -2604,6 +2683,7 @@
             }
 
             const key = event.key.toLowerCase();
+            const isElimOpen = document.getElementById('elim-overlay').style.display === 'flex';
             const isRulesIntroOpen = document.getElementById('rules-intro-overlay').style.display === 'flex';
             const isDemoResetOpen = document.getElementById('demo-reset-overlay').style.display === 'flex';
             const isAllInConfirmOpen = document.getElementById('allin-confirm-overlay').style.display === 'flex';
@@ -2611,7 +2691,7 @@
             const isResultOpen = document.getElementById('result-overlay').style.display === 'flex';
             const isCrashWarningOpen = document.getElementById('crash-warning-screen').style.display === 'flex';
             const isAuctionReady = document.getElementById('game-screen').classList.contains('active') &&
-                !isResultOpen && !isModalOpen && !isAllInConfirmOpen && !isCrashWarningOpen && !isDemoResetOpen && !isRulesIntroOpen;
+                !isResultOpen && !isModalOpen && !isAllInConfirmOpen && !isCrashWarningOpen && !isDemoResetOpen && !isRulesIntroOpen && !isElimOpen;
 
             // 語音控制快捷鍵：[ 上一句 / ] 下一句 / K 暫停 / R 重播
             if (!event.ctrlKey && !event.altKey && !event.metaKey) {
@@ -2619,6 +2699,15 @@
                 if (event.key === ']') { event.preventDefault(); ttsNext(); return; }
                 if (key === 'k') { event.preventDefault(); ttsTogglePause(); return; }
                 if (key === 'r') { event.preventDefault(); ttsReplay(); return; }
+            }
+
+            // 💀 淘汰提示視窗開啟時，按 Enter / C / Escape 關閉
+            if (isElimOpen) {
+                if (event.key === 'Enter' || key === 'c' || event.key === 'Escape') {
+                    event.preventDefault();
+                    closeElimOverlay();
+                }
+                return;
             }
 
             // Enter 鍵 - 預設按下目前螢幕上的主要按鈕
@@ -2735,14 +2824,6 @@
                 event.preventDefault();
                 if (isResultOpen && document.getElementById('btn-scapegoat').style.display === 'inline-flex') {
                     triggerSharedFate();
-                }
-            }
-            
-            // X 鍵 - Double (All In)
-            else if (key === 'x' && !event.ctrlKey && !event.altKey && !event.metaKey) {
-                event.preventDefault();
-                if (isAuctionReady) {
-                    toggleAllIn();
                 }
             }
             
