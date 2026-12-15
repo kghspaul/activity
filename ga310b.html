@@ -869,7 +869,10 @@
 
             <div id="game-screen" class="screen">
                 <div style="width: 100%; padding: 10px 30px; display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #ccc;">
-                    <button class="btn" onclick="undo()">↩️ Undo</button>
+                    <div style="display: flex; gap: 10px; align-items: center;">
+                        <button class="btn" onclick="undo()">↩️ Undo</button>
+                        <button id="btn-skip-demo-bar" class="btn btn-blue" style="display:none; padding: 10px 18px; font-size: 1rem;" onclick="skipDemoMode()">⏭️ Skip Demo</button>
+                    </div>
                     <div id="crash-alert" style="display:none; color: red; font-weight: 900; font-size: 1.5rem; animation: pulse 0.5s infinite;">⚠️ HIGH RISK: WRONG = -2X PRICE</div>
                     <div style="font-weight: bold; font-size: 1.2rem; color: #666;">📢 Sound ON!</div>
                 </div>
@@ -989,7 +992,10 @@
                     <div style="font-size: 3.2rem; margin-bottom: 4px;">🎤</div>
                     <h2 style="font-size: 2.2rem; font-weight: 900; color: #EA2027; margin: 0 0 8px 0;">WELCOME TO GRAMMAR AUCTION!</h2>
                     <div id="rules-intro-list" class="rules-list"></div>
-                    <button id="btn-rules-start" class="btn btn-primary" style="font-size: 1.35rem; padding: 14px 36px;" onclick="finishRulesIntro()">🚀 (Enter) START DEMO / GAME</button>
+                    <div style="display: flex; gap: 14px; justify-content: center; flex-wrap: wrap;">
+                        <button id="btn-rules-start" class="btn btn-primary" style="font-size: 1.35rem; padding: 14px 36px;" onclick="finishRulesIntro()">🚀 (Enter) START DEMO / GAME</button>
+                        <button id="btn-rules-skip-demo" class="btn btn-blue" style="display: none; font-size: 1.35rem; padding: 14px 28px;" onclick="skipDemoMode()">⏭️ (X) SKIP DEMO</button>
+                    </div>
                 </div>
             </div>
 
@@ -1032,6 +1038,7 @@
         <div class="hint-close-btn" onclick="document.getElementById('keyboard-hint').style.display='none'">✖</div>
         <h4>⌨️ 鍵盤快捷鍵</h4>
         <div>全螢幕遊戲：<span class="key">F11</span> (Win) / <span class="key">⌃⌘F</span> (Mac)</div>
+        <div><span class="key">X</span> 跳過 Demo 模式 (規則頁)</div>
         <div><span class="key">P</span> 跳過題目 (Pass)</div>
         <div><span class="key">T</span> 顯示/隱藏註解 (Reveal)</div>
         <div><span class="key">U</span> Unlucky Dog</div>
@@ -1605,6 +1612,9 @@
                 ${hasDemo ? '<div style="color:#0652DD;">🎯 3 quick demo rounds first — money will reset after the demo!</div>' : ''}
             `;
             document.getElementById('btn-rules-start').innerText = hasDemo ? '🚀 (Enter) START DEMO' : '🚀 (Enter) START GAME';
+            const hasReal = questions.some(q => !q.isDemo);
+            const skipRulesBtn = document.getElementById('btn-rules-skip-demo');
+            if (skipRulesBtn) skipRulesBtn.style.display = (hasDemo && hasReal) ? 'inline-flex' : 'none';
             document.getElementById('rules-intro-overlay').style.display = 'flex';
             document.getElementById('btn-rules-start').focus();
             setAuctioneerArt('squad');
@@ -1639,6 +1649,32 @@
         function finishRulesIntro() {
             stopSpeech();
             document.getElementById('rules-intro-overlay').style.display = 'none';
+            renderGame();
+        }
+
+        function skipDemoMode() {
+            const firstRealIdx = questions.findIndex(q => !q.isDemo);
+            if (firstRealIdx === -1) return;
+            stopSpeech();
+            widgetHide();
+            clearAllInCountdown();
+            pendingBuyIdx = null;
+            document.getElementById('rules-intro-overlay').style.display = 'none';
+            document.getElementById('result-overlay').style.display = 'none';
+            document.getElementById('modal-overlay').style.display = 'none';
+            document.getElementById('allin-confirm-overlay').style.display = 'none';
+            document.getElementById('demo-reset-overlay').style.display = 'none';
+            document.getElementById('elim-overlay').style.display = 'none';
+            document.getElementById('crash-warning-screen').style.display = 'none';
+            teams.forEach(t => {
+                t.money = startMoneyAmount;
+                t.hasShifter = true;
+                t.eliminated = false;
+            });
+            consecutiveWrongs = 0;
+            isCrashTriggered = false;
+            isCrashActive = false;
+            currentQ = firstRealIdx;
             renderGame();
         }
 
@@ -1712,6 +1748,11 @@
 
             if (currentQ >= questions.length) { showEndScreen(); return; }
             const q = questions[currentQ];
+            const skipDemoBarBtn = document.getElementById('btn-skip-demo-bar');
+            if (skipDemoBarBtn) {
+                const hasRealQ = questions.some(item => !item.isDemo);
+                skipDemoBarBtn.style.display = (q.isDemo && hasRealQ) ? 'inline-flex' : 'none';
+            }
             const qBadge = document.getElementById('q-badge');
             if (q.isDemo) {
                 const demoTotal = questions.filter(item => item.isDemo).length;
@@ -2629,6 +2670,16 @@
                 if (event.key === ']') { event.preventDefault(); ttsNext(); return; }
                 if (key === 'k') { event.preventDefault(); ttsTogglePause(); return; }
                 if (key === 'r') { event.preventDefault(); ttsReplay(); return; }
+            }
+
+            // 📢 規則介紹畫面按 X 跳過 Demo 模式
+            if (isRulesIntroOpen && key === 'x' && !event.ctrlKey && !event.altKey && !event.metaKey) {
+                const skipBtn = document.getElementById('btn-rules-skip-demo');
+                if (skipBtn && skipBtn.style.display !== 'none') {
+                    event.preventDefault();
+                    skipDemoMode();
+                    return;
+                }
             }
 
             // 💀 淘汰提示視窗開啟時，按 Enter / C / Escape 關閉
