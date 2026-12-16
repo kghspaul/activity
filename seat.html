@@ -1316,14 +1316,871 @@
 
     const STORAGE_KEY = 'seating_chart_206_216_218_v3';
 
-    // 常見台灣姓名用字注音字典（再合併全班所有漢字）
-// ... existing code ... -->
-    // 狀態管理
+    // 常見台灣姓名用字注音字典（初始化時會再合併全班所有漢字）
+    const ZHUYIN_DICT = {
+      '陳': 'ㄔㄣˊ', '林': 'ㄌㄧㄣˊ', '黃': 'ㄏㄨㄤˊ', '張': 'ㄓㄤ', '李': 'ㄌㄧˇ',
+      '王': 'ㄨㄤˊ', '吳': 'ㄨˊ', '劉': 'ㄌㄧㄡˊ', '蔡': 'ㄘㄞˋ', '楊': 'ㄧㄤˊ',
+      '許': 'ㄒㄩˇ', '鄭': 'ㄓㄥˋ', '謝': 'ㄒㄧㄝˋ', '郭': 'ㄍㄨㄛ', '洪': 'ㄏㄨㄥˊ',
+      '曾': 'ㄗㄥ', '邱': 'ㄑㄧㄡ', '廖': 'ㄌㄧㄠˋ', '賴': 'ㄌㄞˋ', '周': 'ㄓㄡ',
+      '徐': 'ㄒㄩˊ', '蘇': 'ㄙㄨ', '葉': 'ㄧㄝˋ', '莊': 'ㄓㄨㄤ', '呂': 'ㄌㄩˇ',
+      '江': 'ㄐㄧㄤ', '何': 'ㄏㄜˊ', '蕭': 'ㄒㄧㄠ', '羅': 'ㄌㄨㄛˊ', '高': 'ㄍㄠ',
+      '潘': 'ㄆㄢ', '簡': 'ㄐㄧㄢˇ', '朱': 'ㄓㄨ', '鍾': 'ㄓㄨㄥ', '游': 'ㄧㄡˊ',
+      '彭': 'ㄆㄥˊ', '詹': 'ㄓㄢ', '胡': 'ㄏㄨˊ', '施': 'ㄕ', '沈': 'ㄕㄣˇ',
+      '余': 'ㄩˊ', '盧': 'ㄌㄨˊ', '梁': 'ㄌㄧㄤˊ', '趙': 'ㄓㄠˋ', '顏': 'ㄧㄢˊ',
+      '柯': 'ㄎㄜ', '翁': 'ㄨㄥ', '魏': 'ㄨㄟˋ', '孫': 'ㄙㄨㄣ', '戴': 'ㄉㄞˋ',
+      '范': 'ㄈㄢˋ', '方': 'ㄈㄤ', '宋': 'ㄙㄨㄥˋ', '鄧': 'ㄉㄥˋ', '杜': 'ㄉㄨˋ',
+      '傅': 'ㄈㄨˋ', '侯': 'ㄏㄡˊ', '曹': 'ㄘㄠˊ', '薛': 'ㄒㄩㄝ', '丁': 'ㄉㄧㄥ',
+      '卓': 'ㄓㄨㄛˊ', '阮': 'ㄖㄨㄢˇ', '馬': 'ㄇㄚˇ', '董': 'ㄉㄨㄥˇ', '唐': 'ㄊㄤˊ',
+      '溫': 'ㄨㄣ', '藍': 'ㄌㄢˊ', '蔣': 'ㄐㄧㄤˇ', '石': 'ㄕˊ', '古': 'ㄍㄨˇ',
+      '紀': 'ㄐㄧˋ', '姚': 'ㄧㄠˊ', '連': 'ㄌㄧㄢˊ', '馮': 'ㄈㄥˊ', '歐': 'ㄡ',
+      '程': 'ㄔㄥˊ', '湯': 'ㄊㄤ', '田': 'ㄊㄧㄢˊ', '康': 'ㄎㄤ', '姜': 'ㄐㄧㄤ',
+      '汪': 'ㄨㄤ', '白': 'ㄅㄞˊ', '鄒': 'ㄗㄡ', '尤': 'ㄧㄡˊ', '巫': 'ㄨ',
+      '黎': 'ㄌㄧˊ', '涂': 'ㄊㄨˊ', '龔': 'ㄍㄨㄥ', '嚴': 'ㄧㄢˊ', '韓': 'ㄏㄢˊ',
+      '袁': 'ㄩㄢˊ', '金': 'ㄐㄧㄣ', '童': 'ㄊㄨㄥˊ', '陸': 'ㄌㄨˋ', '夏': 'ㄒㄧㄚˋ',
+      '柳': 'ㄌㄧㄡˇ', '邵': 'ㄕㄠˋ', '錢': 'ㄑㄧㄢˊ', '伍': 'ㄨˇ', '倪': 'ㄋㄧˊ',
+      '韋': 'ㄨㄟˊ', '賀': 'ㄏㄜˋ', '符': 'ㄈㄨˊ', '樓': 'ㄌㄡˊ', '豐': 'ㄈㄥ',
+      '宇': 'ㄩˇ', '軒': 'ㄒㄩㄢ', '傑': 'ㄐㄧㄝˊ', '豪': 'ㄏㄠˊ', '廷': 'ㄊㄧㄥˊ',
+      '宇': 'ㄩˇ', '丞': 'ㄔㄥˊ', '安': 'ㄢ', '涵': 'ㄏㄢˊ', '欣': 'ㄒㄧㄣ',
+      '怡': 'ㄧˊ', '萱': 'ㄒㄩㄢ', '妤': 'ㄩˊ', '恩': 'ㄣ', '柔': 'ㄖㄡˊ',
+      '晴': 'ㄑㄧㄥˊ', '筑': 'ㄓㄨˊ', '穎': 'ㄧㄥˇ', '潔': 'ㄐㄧㄝˊ', '芸': 'ㄩㄣˊ',
+      '瑜': 'ㄩˊ', '彤': 'ㄊㄨㄥˊ', '心': 'ㄒㄧㄣ', '婷': 'ㄊㄧㄥˊ', '雅': 'ㄧㄚˇ',
+      '靜': 'ㄐㄧㄥˋ', '雯': 'ㄨㄣˊ', '均': 'ㄐㄩㄣ', '君': 'ㄐㄩㄣ', '儀': 'ㄧˊ',
+      '琪': 'ㄑㄧˊ', '瑄': 'ㄒㄩㄢ', '宸': 'ㄔㄣˊ', '宥': 'ㄧㄡˋ', '品': 'ㄆㄧㄣˇ',
+      '語': 'ㄩˇ', '晨': 'ㄔㄣˊ', '羽': 'ㄩˇ', '彤': 'ㄊㄨㄥˊ', '妍': 'ㄧㄢˊ',
+      '琳': 'ㄌㄧㄣˊ', '蓁': 'ㄓㄣ', '妮': 'ㄋㄧˊ', '希': 'ㄒㄧ', '熙': 'ㄒㄧ',
+      '容': 'ㄖㄨㄥˊ', '永': 'ㄩㄥˇ', '滿': 'ㄇㄢˇ', '北': 'ㄅㄟˇ', '愉': 'ㄩˊ',
+      '煊': 'ㄒㄩㄢ', '琰': 'ㄧㄢˇ', '瑩': 'ㄧㄥˊ', '盟': 'ㄇㄥˊ', '萍': 'ㄆㄧㄥˊ'
+    };
+
+    // 常見破音字提示字典
+    const ALT_NOTES_DICT = {
+      '靚': '「靚」又讀 ㄌㄧㄤˋ',
+      '玟': '「玟」又讀 ㄇㄧㄣˊ',
+      '菀': '「菀」又讀 ㄩˋ',
+      '媛': '「媛」又讀 ㄩㄢˋ',
+      '澕': '「澕」又讀 ㄏㄨㄚˊ'
+    };
+
+    // 將預設名單中的所有漢字與注音補齊至字典
+    function seedZhuyinDict(sourceData) {
+      Object.values(sourceData).forEach(cls => {
+        cls.rows.forEach(row => {
+          row.forEach(student => {
+            if (student && Array.isArray(student.zy)) {
+              student.zy.forEach(item => {
+                if (item.c && item.z) {
+                  ZHUYIN_DICT[item.c] = item.z;
+                }
+              });
+            }
+          });
+        });
+      });
+    }
+    seedZhuyinDict(DEFAULT_CLASSES_DATA);
+
+    // =========================================================================
+    // 工具函式與資料存取
+    // =========================================================================
+    function deepClone(obj) {
+      return JSON.parse(JSON.stringify(obj));
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '').replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    let hasCustomEdits = false;
+
+    function loadClassesData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed['206'] && parsed['216'] && parsed['218']) {
+            hasCustomEdits = true;
+            seedZhuyinDict(parsed);
+            return parsed;
+          }
+        }
+      } catch (err) {
+        // 在無權限或無痕模式中忽略 localStorage 讀取錯誤
+      }
+      hasCustomEdits = false;
+      return deepClone(DEFAULT_CLASSES_DATA);
+    }
+
+    let classesData = loadClassesData();
+
+    function saveClassesData() {
+      hasCustomEdits = true;
+      updateResetButtonVisibility();
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(classesData));
+      } catch (err) {
+        // 忽略受限環境的儲存錯誤
+      }
+    }
+
+    function recalcAllCounts() {
+      Object.keys(classesData).forEach(id => {
+        const cls = classesData[id];
+        let count = 0;
+        cls.rows.forEach(row => {
+          row.forEach(seat => {
+            if (seat) count += 1;
+          });
+        });
+        cls.count = count;
+        const tabCountEl = document.getElementById(`tabCount-${id}`);
+        if (tabCountEl) {
+          tabCountEl.textContent = `(${count}人)`;
+        }
+      });
+    }
+
+    // =========================================================================
+    // 狀態管理與 DOM 元素參照
+    // =========================================================================
     let currentClassId = '218';
     let isLockedSingleClass = false;
-// ... existing code ... -->
+    let isFlipped = false;
+    let showAllZy = false;
+    let searchQuery = '';
+    let pinnedKey = null;
+    let editingTarget = null;
+    let toastTimer = null;
+
+    const boardEl = document.getElementById('board');
+    const badgeEl = document.getElementById('currentClassBadge');
+    const tabBtns = document.querySelectorAll('.tab-btn');
+    const linkAnchors = document.querySelectorAll('.class-link-anchor');
+    const copyLinkBtns = document.querySelectorAll('.copy-link-btn');
+    const onlyModeCheckbox = document.getElementById('onlyModeCheckbox');
+    const searchInput = document.getElementById('searchInput');
+    const searchClear = document.getElementById('searchClear');
+    const toggleAllZyBtn = document.getElementById('toggleAllZyBtn');
+    const flipViewBtn = document.getElementById('flipViewBtn');
+    const randomPickBtn = document.getElementById('randomPickBtn');
+    const printBtn = document.getElementById('printBtn');
+    const exportHtmlBtn = document.getElementById('exportHtmlBtn');
+    const resetDataBtn = document.getElementById('resetDataBtn');
+    const unlockAllBtn = document.getElementById('unlockAllBtn');
+    const pickerBanner = document.getElementById('pickerBanner');
+    const pickerStudent = document.getElementById('pickerStudent');
+    const pickerZy = document.getElementById('pickerZy');
+    const closePickerBtn = document.getElementById('closePickerBtn');
+    const toastEl = document.getElementById('toast');
+
+    // 編輯視窗元素
+    const editModal = document.getElementById('editModal');
+    const editModalTitle = document.getElementById('editModalTitle');
+    const editModalLocation = document.getElementById('editModalLocation');
+    const closeEditModalBtn = document.getElementById('closeEditModalBtn');
+    const editNumInput = document.getElementById('editNumInput');
+    const editNameInput = document.getElementById('editNameInput');
+    const zyEditorGrid = document.getElementById('zyEditorGrid');
+    const editNoteInput = document.getElementById('editNoteInput');
+    const editModalPreview = document.getElementById('editModalPreview');
+    const editFormError = document.getElementById('editFormError');
+    const clearSeatBtn = document.getElementById('clearSeatBtn');
+    const cancelEditBtn = document.getElementById('cancelEditBtn');
+    const saveEditBtn = document.getElementById('saveEditBtn');
+
+    // 還原確認視窗元素
+    const confirmResetModal = document.getElementById('confirmResetModal');
+    const closeResetModalBtn = document.getElementById('closeResetModalBtn');
+    const cancelResetBtn = document.getElementById('cancelResetBtn');
+    const confirmResetBtn = document.getElementById('confirmResetBtn');
+
+    function showToast(message) {
+      toastEl.textContent = message;
+      toastEl.classList.add('show');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toastEl.classList.remove('show');
+      }, 2400);
+    }
+
+    function updateResetButtonVisibility() {
+      resetDataBtn.style.display = hasCustomEdits ? 'inline-flex' : 'none';
+    }
+
+    // 相容 iFrame 的剪貼簿複製函式（使用 document.execCommand）
+    function copyTextToClipboard(text) {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.setAttribute('readonly', '');
+      textarea.style.position = 'fixed';
+      textarea.style.top = '-9999px';
+      textarea.style.left = '-9999px';
+      document.body.appendChild(textarea);
+      textarea.select();
+      textarea.setSelectionRange(0, text.length);
+      let ok = false;
+      try {
+        ok = document.execCommand('copy');
+      } catch (err) {
+        ok = false;
+      }
+      document.body.removeChild(textarea);
+      return ok;
+    }
+
+    // =========================================================================
+    // 各班專屬連結與路由解析 (#206 / #206-only / ?class=206&only=1)
+    // =========================================================================
+    function parseRouteFromUrl() {
+      let targetClass = currentClassId;
+      let locked = false;
+
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const qClass = params.get('class');
+        if (qClass && classesData[qClass]) {
+          targetClass = qClass;
+        }
+        const qOnly = params.get('only');
+        if (qOnly === '1' || qOnly === 'true') {
+          locked = true;
+        }
+      } catch (err) {
+        // 忽略 URLSearchParams 例外
+      }
+
+      const hash = (window.location.hash || '').trim();
+      const match = hash.match(/^#?(206|216|218)(-only)?$/i);
+      if (match && classesData[match[1]]) {
+        targetClass = match[1];
+        locked = Boolean(match[2]);
+      }
+
+      currentClassId = targetClass;
+      isLockedSingleClass = locked;
+    }
+
+    function buildClassUrl(classId, onlyMode) {
+      const hashPart = `#${classId}${onlyMode ? '-only' : ''}`;
+      try {
+        const base = window.location.href.split('#')[0];
+        if (base && !base.startsWith('about:')) {
+          return `${base}${hashPart}`;
+        }
+      } catch (err) {
+        // fallback below
+      }
+      return hashPart;
+    }
+
+    function updateDedicatedLinksHref() {
+      const onlyMode = onlyModeCheckbox.checked;
+      linkAnchors.forEach(anchor => {
+        const cid = anchor.dataset.linkClass;
+        anchor.setAttribute('href', `#${cid}${onlyMode ? '-only' : ''}`);
+      });
+    }
+
+    function updateUrlHashSafely(classId, onlyMode) {
+      const newHash = `#${classId}${onlyMode ? '-only' : ''}`;
+      try {
+        if (window.location.hash !== newHash) {
+          history.replaceState(null, '', newHash);
+        }
+      } catch (err) {
+        try {
+          window.location.hash = newHash;
+        } catch (err2) {
+          // 在嚴格沙盒中忽略 hash 寫入限制
+        }
+      }
+    }
+
+    // =========================================================================
+    // 座位表渲染
+    // =========================================================================
+    function renderBoard() {
+      const cls = classesData[currentClassId];
+      if (!cls) return;
+
+      recalcAllCounts();
+
+      document.body.className = [
+        cls.theme,
+        showAllZy ? 'show-all-zy' : '',
+        isLockedSingleClass ? 'locked-mode' : ''
+      ].filter(Boolean).join(' ');
+
+      badgeEl.textContent = `${cls.label}・${cls.count} 人`;
+      document.title = `${cls.label} 座位表（滑鼠移入顯示注音）`;
+
+      tabBtns.forEach(btn => {
+        const active = btn.dataset.class === currentClassId;
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-selected', active ? 'true' : 'false');
+      });
+
+      const rawRows = cls.rows;
+      const totalRows = rawRows.length;
+      const displayRows = isFlipped
+        ? [...rawRows].reverse().map(row => [...row].reverse())
+        : rawRows;
+
+      const colLabels = isFlipped
+        ? ['第6排', '第5排', '第4排', '第3排', '第2排', '第1排']
+        : ['第1排', '第2排', '第3排', '第4排', '第5排', '第6排'];
+
+      const q = searchQuery.trim().toLowerCase();
+
+      const colHeaderHtml = `
+        <div class="col-headers ${isFlipped ? 'top-pos' : ''}">
+          ${colLabels.map(l => `<div class="col-label">${l}</div>`).join('')}
+        </div>
+      `;
+
+      const podiumTopHtml = isFlipped
+        ? `<div class="podium-bar podium-top"><div class="podium-pill">講 台 ／ 黑 板</div></div>`
+        : '';
+
+      const podiumBottomHtml = !isFlipped
+        ? `<div class="podium-bar podium-bottom"><div class="podium-pill">講 台 ／ 黑 板</div></div>`
+        : '';
+
+      let seatsHtml = '';
+      displayRows.forEach((row, rIdx) => {
+        const origRow = isFlipped ? totalRows - 1 - rIdx : rIdx;
+        row.forEach((student, cIdx) => {
+          const origCol = isFlipped ? row.length - 1 - cIdx : cIdx;
+
+          if (!student) {
+            seatsHtml += `
+              <div
+                class="seat empty"
+                data-orig-row="${origRow}"
+                data-orig-col="${origCol}"
+                aria-label="空位，點擊新增學生"
+              >
+                <button type="button" class="add-student-btn">+ 新增學生</button>
+              </div>
+            `;
+            return;
+          }
+
+          const seatKey = `${currentClassId}-${origRow}-${origCol}`;
+          const fullZyText = student.zy.map(item => item.z).filter(Boolean).join(' ');
+          const searchTarget = `${student.num} ${student.name} ${fullZyText}`.toLowerCase();
+
+          let matchClass = '';
+          if (q) {
+            matchClass = searchTarget.includes(q) ? 'matched' : 'dimmed';
+          }
+
+          const posClasses = [];
+          if (rIdx === 0) posClasses.push('tooltip-bottom');
+          if (cIdx === 0) posClasses.push('edge-left');
+          if (cIdx === 5) posClasses.push('edge-right');
+          if (pinnedKey === seatKey) posClasses.push('pinned');
+
+          const tooltipPairs = student.zy.map(item => `
+            <div class="zy-pair">
+              <span class="zy-char">${escapeHtml(item.c)}</span>
+              <span class="zy-bopomofo">${escapeHtml(item.z || '—')}</span>
+            </div>
+          `).join('');
+
+          const noteHtml = student.note
+            ? `<div class="zy-note">註：${escapeHtml(student.note)}</div>`
+            : '';
+
+          seatsHtml += `
+            <div
+              class="seat occupied ${matchClass} ${posClasses.join(' ')}"
+              tabindex="0"
+              data-key="${escapeHtml(seatKey)}"
+              data-orig-row="${origRow}"
+              data-orig-col="${origCol}"
+              aria-label="${escapeHtml(student.num)}號 ${escapeHtml(student.name)}，注音 ${escapeHtml(fullZyText)}"
+            >
+              <span class="seat-num">${escapeHtml(student.num)}</span>
+              <button
+                type="button"
+                class="edit-seat-btn"
+                title="編輯此座位"
+                aria-label="編輯 ${escapeHtml(student.name)}"
+              >✎</button>
+              <div class="seat-name">${escapeHtml(student.name)}</div>
+              <div class="inline-zy">${escapeHtml(fullZyText)}</div>
+              <div class="zy-tooltip" role="tooltip">
+                <div class="zy-chars">${tooltipPairs}</div>
+                ${noteHtml}
+              </div>
+            </div>
+          `;
+        });
+      });
+
+      boardEl.innerHTML = `
+        ${podiumTopHtml}
+        ${isFlipped ? colHeaderHtml : ''}
+        <div class="seat-grid">${seatsHtml}</div>
+        ${!isFlipped ? colHeaderHtml : ''}
+        ${podiumBottomHtml}
+      `;
+
+      // 綁定已入座卡片事件（點擊固定浮動注音 / 點擊右上角編輯）
+      boardEl.querySelectorAll('.seat.occupied').forEach(seatEl => {
+        const origRow = Number(seatEl.dataset.origRow);
+        const origCol = Number(seatEl.dataset.origCol);
+
+        const editBtn = seatEl.querySelector('.edit-seat-btn');
+        if (editBtn) {
+          editBtn.addEventListener('click', e => {
+            e.stopPropagation();
+            openEditModal(origRow, origCol);
+          });
+        }
+
+        seatEl.addEventListener('click', e => {
+          e.stopPropagation();
+          const key = seatEl.dataset.key;
+          if (pinnedKey === key) {
+            pinnedKey = null;
+            seatEl.classList.remove('pinned');
+          } else {
+            boardEl.querySelectorAll('.seat.pinned').forEach(el => el.classList.remove('pinned'));
+            pinnedKey = key;
+            seatEl.classList.add('pinned');
+          }
+        });
+      });
+
+      // 綁定空位新增學生事件
+      boardEl.querySelectorAll('.seat.empty').forEach(emptyEl => {
+        const origRow = Number(emptyEl.dataset.origRow);
+        const origCol = Number(emptyEl.dataset.origCol);
+        emptyEl.addEventListener('click', e => {
+          e.stopPropagation();
+          openEditModal(origRow, origCol);
+        });
+      });
+    }
+
+    // =========================================================================
+    // 座位編輯視窗（姓名、座號、逐字注音與即時預覽）
+    // =========================================================================
+    function renderZyEditor(nameStr, existingZyMap) {
+      const chars = Array.from(nameStr.trim());
+      if (chars.length === 0) {
+        zyEditorGrid.innerHTML = `<span class="zy-editor-empty">請先輸入姓名，系統將自動展開逐字注音欄位。</span>`;
+        updateEditPreview();
+        return;
+      }
+
+      zyEditorGrid.innerHTML = chars.map((ch, idx) => {
+        const preset = existingZyMap.has(idx) && existingZyMap.get(idx).c === ch
+          ? existingZyMap.get(idx).z
+          : (ZHUYIN_DICT[ch] || '');
+        return `
+          <div class="zy-editor-item">
+            <span class="zy-editor-char">${escapeHtml(ch)}</span>
+            <input
+              type="text"
+              class="zy-editor-input"
+              data-char="${escapeHtml(ch)}"
+              data-idx="${idx}"
+              value="${escapeHtml(preset)}"
+              placeholder="注音"
+              maxlength="8"
+            />
+          </div>
+        `;
+      }).join('');
+
+      zyEditorGrid.querySelectorAll('.zy-editor-input').forEach(input => {
+        input.addEventListener('input', updateEditPreview);
+      });
+
+      updateEditPreview();
+    }
+
+    function collectCurrentZyPairs() {
+      const pairs = [];
+      zyEditorGrid.querySelectorAll('.zy-editor-input').forEach(input => {
+        pairs.push({
+          c: input.dataset.char,
+          z: input.value.trim()
+        });
+      });
+      return pairs;
+    }
+
+    function updateEditPreview() {
+      const pairs = collectCurrentZyPairs();
+      const note = editNoteInput.value.trim();
+
+      if (pairs.length === 0) {
+        editModalPreview.innerHTML = `<span style="font-size:0.84rem;color:#94a3b8;">（尚未輸入姓名）</span>`;
+        return;
+      }
+
+      const pairsHtml = pairs.map(item => `
+        <div class="zy-pair">
+          <span class="zy-char">${escapeHtml(item.c)}</span>
+          <span class="zy-bopomofo">${escapeHtml(item.z || '—')}</span>
+        </div>
+      `).join('');
+
+      const noteHtml = note ? `<div class="zy-note">註：${escapeHtml(note)}</div>` : '';
+      editModalPreview.innerHTML = `<div class="zy-chars">${pairsHtml}</div>${noteHtml}`;
+    }
+
+    function openEditModal(origRow, origCol) {
+      const cls = classesData[currentClassId];
+      const student = cls.rows[origRow][origCol];
+
+      editingTarget = { classId: currentClassId, origRow, origCol };
+      editFormError.classList.remove('visible');
+
+      editModalTitle.textContent = student ? '編輯學生資料' : '新增學生至此座位';
+      editModalLocation.textContent = `${cls.label}・第 ${origRow + 1} 列 第 ${origCol + 1} 排`;
+      clearSeatBtn.style.display = student ? 'inline-flex' : 'none';
+
+      editNumInput.value = student ? student.num : '';
+      editNameInput.value = student ? student.name : '';
+      editNoteInput.value = student ? (student.note || '') : '';
+
+      const existingMap = new Map();
+      if (student && Array.isArray(student.zy)) {
+        student.zy.forEach((item, idx) => existingMap.set(idx, item));
+      }
+
+      renderZyEditor(editNameInput.value, existingMap);
+      editModal.classList.add('open');
+
+      setTimeout(() => {
+        if (student) {
+          editNameInput.focus();
+        } else {
+          editNumInput.focus();
+        }
+      }, 40);
+    }
+
+    function closeEditModal() {
+      editModal.classList.remove('open');
+      editingTarget = null;
+    }
+
+    editNameInput.addEventListener('input', () => {
+      editFormError.classList.remove('visible');
+      const currentMap = new Map();
+      zyEditorGrid.querySelectorAll('.zy-editor-input').forEach((input, idx) => {
+        currentMap.set(idx, { c: input.dataset.char, z: input.value.trim() });
+      });
+
+      const nameStr = editNameInput.value;
+      renderZyEditor(nameStr, currentMap);
+
+      // 若備註欄為空且新輸入的姓名含破音字，自動帶入提示
+      if (!editNoteInput.value.trim()) {
+        const autoNotes = [];
+        Array.from(nameStr.trim()).forEach(ch => {
+          if (ALT_NOTES_DICT[ch] && !autoNotes.includes(ALT_NOTES_DICT[ch])) {
+            autoNotes.push(ALT_NOTES_DICT[ch]);
+          }
+        });
+        if (autoNotes.length > 0) {
+          editNoteInput.value = autoNotes.join('；');
+          updateEditPreview();
+        }
+      }
+    });
+
+    editNoteInput.addEventListener('input', updateEditPreview);
+
+    saveEditBtn.addEventListener('click', () => {
+      if (!editingTarget) return;
+      const num = editNumInput.value.trim();
+      const name = editNameInput.value.trim();
+      const note = editNoteInput.value.trim();
+
+      if (!name) {
+        editFormError.classList.add('visible');
+        editNameInput.focus();
+        return;
+      }
+
+      const zy = collectCurrentZyPairs();
+      zy.forEach(item => {
+        if (item.c && item.z) {
+          ZHUYIN_DICT[item.c] = item.z;
+        }
+      });
+
+      const { classId, origRow, origCol } = editingTarget;
+      classesData[classId].rows[origRow][origCol] = {
+        num: num || '—',
+        name,
+        zy,
+        note
+      };
+
+      saveClassesData();
+      closeEditModal();
+      renderBoard();
+      showToast(`已儲存「${name}」的座位與注音`);
+    });
+
+    clearSeatBtn.addEventListener('click', () => {
+      if (!editingTarget) return;
+      const { classId, origRow, origCol } = editingTarget;
+      classesData[classId].rows[origRow][origCol] = null;
+      pinnedKey = null;
+      saveClassesData();
+      closeEditModal();
+      renderBoard();
+      showToast('已清空該座位');
+    });
+
+    closeEditModalBtn.addEventListener('click', closeEditModal);
+    cancelEditBtn.addEventListener('click', closeEditModal);
+    editModal.addEventListener('click', e => {
+      if (e.target === editModal) closeEditModal();
+    });
+
+    // =========================================================================
+    // 還原預設名單確認視窗
+    // =========================================================================
+    function closeResetModal() {
+      confirmResetModal.classList.remove('open');
+    }
+
+    resetDataBtn.addEventListener('click', () => {
+      confirmResetModal.classList.add('open');
+    });
+
+    closeResetModalBtn.addEventListener('click', closeResetModal);
+    cancelResetBtn.addEventListener('click', closeResetModal);
+    confirmResetModal.addEventListener('click', e => {
+      if (e.target === confirmResetModal) closeResetModal();
+    });
+
+    confirmResetBtn.addEventListener('click', () => {
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+      } catch (err) {
+        // ignore
+      }
+      classesData = deepClone(DEFAULT_CLASSES_DATA);
+      hasCustomEdits = false;
+      pinnedKey = null;
+      updateResetButtonVisibility();
+      closeResetModal();
+      renderBoard();
+      showToast('已還原為預設名單');
+    });
+
+    // =========================================================================
+    // 匯出包含最新名單的獨立 HTML 檔案
+    // =========================================================================
+    exportHtmlBtn.addEventListener('click', () => {
+      try {
+        const clonedDoc = document.documentElement.cloneNode(true);
+
+        // 清除暫時性的互動介面狀態
+        const clonedBoard = clonedDoc.querySelector('#board');
+        if (clonedBoard) clonedBoard.innerHTML = '';
+
+        const clonedToast = clonedDoc.querySelector('#toast');
+        if (clonedToast) {
+          clonedToast.classList.remove('show');
+          clonedToast.textContent = '';
+        }
+
+        const clonedPicker = clonedDoc.querySelector('#pickerBanner');
+        if (clonedPicker) clonedPicker.classList.remove('visible');
+
+        clonedDoc.querySelectorAll('.modal-backdrop').forEach(m => m.classList.remove('open'));
+
+        const clonedSearch = clonedDoc.querySelector('#searchInput');
+        if (clonedSearch) clonedSearch.setAttribute('value', '');
+
+        const safeJson = JSON.stringify(classesData).replace(/<\/script/gi, '<\\/script');
+        const replacement = `/*__CLASSES_DATA_START__*/\n    const DEFAULT_CLASSES_DATA = ${safeJson};\n    /*__CLASSES_DATA_END__*/`;
+
+        let fullHtml = '<!DOCTYPE html>\n' + clonedDoc.outerHTML;
+        fullHtml = fullHtml.replace(
+          /\/\*__CLASSES_DATA_START__\*\/[\s\S]*?\/\*__CLASSES_DATA_END__\*\//,
+          () => replacement
+        );
+
+        const blob = new Blob([fullHtml], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
         a.download = 'seating_chart_206_216_218.html';
         document.body.appendChild(a);
-// ... existing code ... -->
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+        showToast('已匯出更新後的座位表 HTML 檔案');
+      } catch (err) {
+        showToast('匯出失敗，請稍後再試');
+      }
+    });
+
+    // =========================================================================
+    // 分頁、連結、搜尋、翻轉視角、隨機點名與鍵盤事件
+    // =========================================================================
+    document.addEventListener('click', () => {
+      if (pinnedKey) {
+        pinnedKey = null;
+        boardEl.querySelectorAll('.seat.pinned').forEach(el => el.classList.remove('pinned'));
+      }
+    });
+
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') {
+        if (editModal.classList.contains('open')) closeEditModal();
+        if (confirmResetModal.classList.contains('open')) closeResetModal();
+      }
+    });
+
+    tabBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentClassId = btn.dataset.class;
+        pinnedKey = null;
+        pickerBanner.classList.remove('visible');
+        updateUrlHashSafely(currentClassId, isLockedSingleClass);
+        renderBoard();
+      });
+    });
+
+    linkAnchors.forEach(anchor => {
+      anchor.addEventListener('click', e => {
+        e.preventDefault();
+        const cid = anchor.dataset.linkClass;
+        const onlyMode = onlyModeCheckbox.checked;
+        currentClassId = cid;
+        isLockedSingleClass = onlyMode;
+        pinnedKey = null;
+        pickerBanner.classList.remove('visible');
+        updateUrlHashSafely(currentClassId, isLockedSingleClass);
+        renderBoard();
+        if (onlyMode) {
+          showToast(`已切換為 ${cid} 班專屬視圖（頁尾可點「顯示全部班級」解除）`);
+        }
+      });
+    });
+
+    copyLinkBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const cid = btn.dataset.copyClass;
+        const onlyMode = onlyModeCheckbox.checked;
+        const linkUrl = buildClassUrl(cid, onlyMode);
+        const copied = copyTextToClipboard(linkUrl);
+        if (copied) {
+          showToast(`已複製 ${cid} 班專屬連結${onlyMode ? '（僅顯示該班）' : ''}`);
+        } else {
+          showToast(`連結：${linkUrl}`);
+        }
+      });
+    });
+
+    onlyModeCheckbox.addEventListener('change', updateDedicatedLinksHref);
+
+    unlockAllBtn.addEventListener('click', () => {
+      isLockedSingleClass = false;
+      onlyModeCheckbox.checked = false;
+      updateDedicatedLinksHref();
+      updateUrlHashSafely(currentClassId, false);
+      renderBoard();
+      showToast('已顯示全部班級');
+    });
+
+    window.addEventListener('hashchange', () => {
+      parseRouteFromUrl();
+      renderBoard();
+    });
+
+    searchInput.addEventListener('input', () => {
+      searchQuery = searchInput.value;
+      searchClear.classList.toggle('visible', searchQuery.length > 0);
+      renderBoard();
+    });
+
+    searchClear.addEventListener('click', () => {
+      searchInput.value = '';
+      searchQuery = '';
+      searchClear.classList.remove('visible');
+      renderBoard();
+      searchInput.focus();
+    });
+
+    toggleAllZyBtn.addEventListener('click', () => {
+      showAllZy = !showAllZy;
+      toggleAllZyBtn.classList.toggle('active', showAllZy);
+      toggleAllZyBtn.textContent = showAllZy ? '🔤 隱藏常駐注音' : '🔤 常駐顯示注音';
+      document.body.classList.toggle('show-all-zy', showAllZy);
+    });
+
+    flipViewBtn.addEventListener('click', () => {
+      isFlipped = !isFlipped;
+      flipViewBtn.classList.toggle('active', isFlipped);
+      flipViewBtn.textContent = isFlipped ? '🔄 還原原始視角' : '🔄 翻轉視角（講台在上／在下）';
+      renderBoard();
+    });
+
+    randomPickBtn.addEventListener('click', () => {
+      const cls = classesData[currentClassId];
+      const occupiedList = [];
+      cls.rows.forEach((row, rIdx) => {
+        row.forEach((student, cIdx) => {
+          if (student) {
+            occupiedList.push({ student, origRow: rIdx, origCol: cIdx });
+          }
+        });
+      });
+      if (!occupiedList.length) return;
+
+      const pick = occupiedList[Math.floor(Math.random() * occupiedList.length)];
+      const seatKey = `${currentClassId}-${pick.origRow}-${pick.origCol}`;
+      const fullZy = pick.student.zy.map(item => item.z).filter(Boolean).join('　');
+
+      pickerStudent.textContent = `${pick.student.num} 號　${pick.student.name}`;
+      pickerZy.textContent = fullZy || '（尚未填寫注音）';
+      pickerBanner.classList.add('visible');
+
+      boardEl.querySelectorAll('.seat.picked, .seat.pinned').forEach(el => {
+        el.classList.remove('picked', 'pinned');
+      });
+      pinnedKey = seatKey;
+      const targetSeat = boardEl.querySelector(`.seat[data-key="${CSS.escape(seatKey)}"]`);
+      if (targetSeat) {
+        targetSeat.classList.add('picked', 'pinned');
+        targetSeat.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    });
+
+    closePickerBtn.addEventListener('click', () => {
+      pickerBanner.classList.remove('visible');
+      pinnedKey = null;
+      boardEl.querySelectorAll('.seat.picked, .seat.pinned').forEach(el => {
+        el.classList.remove('picked', 'pinned');
+      });
+    });
+
+    printBtn.addEventListener('click', () => window.print());
+
+    // =========================================================================
+    // 頁面初始化
+    // =========================================================================
+    parseRouteFromUrl();
+    updateResetButtonVisibility();
+    updateDedicatedLinksHref();
+    renderBoard();
+  </script>
+</body>
+</html>
