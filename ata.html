@@ -1,0 +1,2399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Logic Genius Brawl</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@500;700;900&family=Noto+Sans+TC:wght@500;700;900&family=Poppins:wght@400;600;800&family=Righteous&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-gradient: linear-gradient(135deg, #2b32b2 10%, #1488cc 100%);
+            --accent-yellow: #fce38a;
+            --accent-pink: #ea384d;
+            --accent-green: #00b894;
+            --accent-blue: #00cec9;
+            --text-white: #ffffff;
+            --card-bg: #ffffff;
+            --glass-bg: rgba(255, 255, 255, 0.15);
+        }
+
+        body {
+            font-family: 'Righteous', 'Poppins', 'Noto Sans TC', 'Noto Sans JP', sans-serif;
+            background: var(--bg-gradient);
+            color: var(--text-white);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* --- Print Styles (2 Copies per A4) --- */
+        #printable-area { display: none; } 
+
+        @media print {
+            @page {
+                size: A4 portrait; 
+                margin: 5mm;       
+            }
+            body * { visibility: hidden; }
+            body { background: white; height: 100%; overflow: visible; margin: 0; padding: 0; color: black; }
+            #printable-area, #printable-area * { visibility: visible; }
+            #printable-area { display: flex !important; flex-direction: column; position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+            .print-half-page { flex: 1; width: 100%; padding: 6px 14px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between; }
+            .print-half-page:first-child { border-bottom: 2px dashed #999; margin-bottom: 4px; }
+            .print-half-page:last-child { padding-top: 10px; }
+            body.single-mode .print-half-page:first-child { border-bottom: none; margin-bottom: 0; }
+            body.single-mode #print-section-bottom { display: none !important; }
+            .print-header { text-align: center; margin-bottom: 6px; border-bottom: 2px solid #000; padding-bottom: 4px; }
+            .print-header h1 { font-size: 18px; margin: 0; color: black; font-weight: 900; line-height: 1.15; }
+            .print-header h2 { font-size: 12px; margin: 2px 0 0 0; color: #000; font-weight: 800; line-height: 1.15; }
+            .print-header p { margin: 2px 0 0 0; font-size: 10px; color: #444; line-height: 1.2; }
+            .print-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; align-content: start; }
+            .print-card { border: 1.5px solid #000; border-radius: 6px; padding: 4px 4px; text-align: center; page-break-inside: avoid; background: #fff; height: 44px; display: flex; flex-direction: column; justify-content: center; align-items: center; position: relative; box-sizing: border-box; }
+            .print-card-num { position: absolute; top: 2px; left: 4px; font-size: 8.5px; font-weight: 900; color: #000; font-family: 'Poppins', monospace; }
+            .print-card h3 { margin: 4px 0 2px 0; font-size: 11px; font-weight: 900; color: #000; line-height: 1.1; }
+            .print-card p { margin: 0; font-size: 9px; color: #333; line-height: 1.1; font-weight: 500; font-family: 'Noto Sans TC', 'Noto Sans JP', sans-serif; }
+            .print-pitch-box { margin-top: 6px; border: 1.5px solid #000; border-radius: 8px; background: #f7f7f7; padding: 6px 8px; display: flex; align-items: center; gap: 6px; page-break-inside: avoid; box-sizing: border-box; }
+            .print-pitch-col { flex: 1; display: flex; flex-direction: column; gap: 4px; text-align: left; }
+            .print-pitch-line { font-family: 'Poppins', 'Noto Sans TC', 'Noto Sans JP', sans-serif; font-size: 9px; line-height: 1.3; color: #000; margin: 0; }
+            .print-pitch-line strong { font-weight: 800; }
+            .print-pitch-arrow { font-size: 13px; font-weight: 900; color: #000; flex-shrink: 0; }
+        }
+        /* ---------------------------------- */
+
+        /* Top Bar */
+        #top-info-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 70px;
+            background: rgba(0, 0, 0, 0.3);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 16px;
+            box-sizing: border-box;
+            z-index: 1000;
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            gap: 10px;
+        }
+
+        /* Visual Countdown Progress Bar */
+        #timer-progress-track {
+            position: fixed;
+            top: 70px;
+            left: 0;
+            width: 100%;
+            height: 7px;
+            background: rgba(0, 0, 0, 0.35);
+            z-index: 999;
+            overflow: hidden;
+        }
+        #timer-progress-fill {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent-green), var(--accent-yellow));
+            transition: width 0.9s linear, background 0.3s ease;
+            box-shadow: 0 0 10px rgba(252, 227, 138, 0.6);
+        }
+        #timer-progress-fill.urgent {
+            background: linear-gradient(90deg, #ff7675, var(--accent-pink));
+            box-shadow: 0 0 18px var(--accent-pink);
+            animation: urgentBarPulse 0.5s infinite alternate;
+        }
+        @keyframes urgentBarPulse {
+            from { opacity: 0.75; }
+            to { opacity: 1; }
+        }
+
+        .brand-text {
+            font-size: 1.3rem;
+            font-weight: 900;
+            letter-spacing: 0.5px;
+            color: var(--accent-yellow);
+            text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            white-space: nowrap;
+        }
+
+        #game-progress {
+            font-size: 1rem;
+            color: rgba(255,255,255,0.9);
+            font-weight: 700;
+            display: none;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        @media (min-width: 1180px) { #game-progress { display: block; } }
+
+        .controls-area { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
+        #digital-timer { font-family: 'Righteous', monospace; font-size: 2rem; color: var(--text-white); text-shadow: 0 0 10px var(--accent-pink); min-width: 74px; text-align: right; margin-right: 4px; transition: transform 0.2s ease; display: inline-block; }
+        #digital-timer.urgent { color: #ff7675 !important; text-shadow: 0 0 18px var(--accent-pink), 0 0 30px #ff7675; animation: urgentTimerPulse 0.5s infinite alternate; }
+        @keyframes urgentTimerPulse {
+            from { transform: scale(1); }
+            to { transform: scale(1.16); }
+        }
+
+        .nav-btn {
+            background: rgba(255, 255, 255, 0.15); border: 1px solid rgba(255, 255, 255, 0.3); color: white; padding: 7px 10px; border-radius: 8px; cursor: pointer; font-size: 0.82rem; font-family: 'Poppins', 'Noto Sans TC', 'Noto Sans JP', sans-serif; font-weight: 600; transition: all 0.2s; display: flex; align-items: center; gap: 4px; white-space: nowrap;
+        }
+        .nav-btn:hover { background: var(--accent-yellow); color: #333; border-color: var(--accent-yellow); }
+        .nav-btn.info-btn { border-color: var(--accent-blue); }
+        .nav-btn.info-btn:hover { background: var(--accent-blue); color: white; }
+        .nav-btn.end-early-btn { border-color: var(--accent-yellow); background: rgba(252, 227, 138, 0.2); }
+        .nav-btn.end-early-btn:hover { background: var(--accent-yellow); color: #333; }
+        .nav-btn.danger:hover { background: var(--accent-pink); color: white; border-color: var(--accent-pink); }
+
+        .btn {
+            background-color: var(--accent-yellow); color: #333; border: none; padding: 12px 30px; font-size: 1.15rem; font-weight: 900; border-radius: 50px; cursor: pointer; box-shadow: 0 5px 15px rgba(252, 227, 138, 0.4); transition: all 0.2s; transform: translateY(0); font-family: 'Righteous', 'Noto Sans TC', 'Noto Sans JP', sans-serif;
+        }
+        .btn:hover { transform: translateY(-3px); box-shadow: 0 8px 20px rgba(252, 227, 138, 0.6); }
+        .btn:active { transform: translateY(1px); }
+        
+        .btn-green { background-color: var(--accent-green); color: white; box-shadow: 0 5px 15px rgba(0, 184, 148, 0.4); }
+        .btn-green:hover { box-shadow: 0 8px 20px rgba(0, 184, 148, 0.6); }
+        
+        .btn-blue { background-color: var(--accent-blue); color: #333; box-shadow: 0 5px 15px rgba(0, 206, 201, 0.4); }
+        .btn-blue:hover { box-shadow: 0 8px 20px rgba(0, 206, 201, 0.6); }
+
+        .btn-pink { background-color: var(--accent-pink); color: white; box-shadow: 0 5px 15px rgba(234, 56, 77, 0.4); }
+        .btn-pink:hover { box-shadow: 0 8px 20px rgba(234, 56, 77, 0.6); }
+
+        .btn-small { padding: 5px 10px; font-size: 0.95rem; border-radius: 8px; margin-left: 4px; }
+
+        .screen {
+            display: none; flex-direction: column; align-items: center; justify-content: center; height: 100%; width: 100%; padding: 80px 20px 20px 20px; box-sizing: border-box; text-align: center;
+        }
+        .screen.active { display: flex; animation: slideUp 0.5s cubic-bezier(0.16, 1, 0.3, 1); }
+
+        @keyframes slideUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+
+        .upload-area {
+            background: var(--glass-bg); padding: 36px 52px; border-radius: 30px; border: 1px solid rgba(255,255,255,0.2); box-shadow: 0 20px 40px rgba(0,0,0,0.2); max-width: 640px; width: 90%; text-align: left;
+        }
+        .upload-area h1 { font-size: 2.4rem; margin: 0 0 10px 0; color: var(--accent-yellow); line-height: 1.25; text-align: center; }
+        .emoji-title { font-size: 3.6rem; display: block; margin-bottom: 14px; text-align: center; animation: bounce 2s infinite; }
+        
+        .upload-group { margin-bottom: 18px; }
+        .upload-label { font-size: 0.98rem; font-weight: 700; margin-bottom: 8px; display: block; color: rgba(255,255,255,0.92); font-family: 'Poppins', 'Noto Sans TC', 'Noto Sans JP', sans-serif; }
+        
+        select, input[type="file"] {
+            font-family: 'Poppins', 'Noto Sans TC', 'Noto Sans JP', sans-serif; font-size: 1rem; padding: 10px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.3); background: rgba(255,255,255,0.1); color: white; width: 100%; box-sizing: border-box; cursor: pointer;
+        }
+        select option { background: #333; color: white; }
+
+        .action-buttons { display: flex; gap: 15px; margin-top: 20px; flex-wrap: wrap; }
+        .action-buttons button { min-width: 140px; }
+
+        @keyframes bounce { 0%, 20%, 50%, 80%, 100% {transform: translateY(0);} 40% {transform: translateY(-20px);} 60% {transform: translateY(-10px);} }
+
+        .timer-setup { background: rgba(0,0,0,0.2); padding: 4px 5px; border-radius: 10px; display: flex; align-items: center; margin-right: 2px; }
+        .timer-input { width: 46px; font-size: 0.95rem; text-align: center; border-radius: 5px; border: none; padding: 4px; background: rgba(255,255,255,0.9); font-family: 'Righteous'; }
+
+        .card {
+            background: var(--card-bg); border-radius: 15px; padding: 20px; display: flex; flex-direction: column; justify-content: center; align-items: center; transition: all 0.3s; cursor: pointer; border: 4px solid #dfe6e9; box-shadow: 0 4px 0px #b2bec3; position: relative; color: #333; min-height: 110px;
+        }
+        .card-num-badge {
+            position: absolute; top: 8px; left: 10px; background: #2d3436; color: var(--accent-yellow); font-size: 0.8rem; font-weight: 900; padding: 2px 8px; border-radius: 8px; font-family: 'Poppins', monospace;
+        }
+        .card:hover { transform: translateY(-5px); border-color: var(--accent-yellow); box-shadow: 0 8px 0px rgba(252, 227, 138, 0.6); z-index: 10; }
+        .card.used { opacity: 0.5; cursor: not-allowed !important; transform: none !important; box-shadow: none !important; border-color: #999; background-color: #f0f0f0; }
+        .cross-overlay { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 5rem; color: red; opacity: 0.8; pointer-events: none; text-shadow: 2px 2px 0px white; }
+        .card h3 { margin: 0 0 6px 0; font-size: 1.35rem; color: #2d3436; font-weight: 900; }
+        .card p { margin: 0; font-size: 1.05rem; color: #636e72; font-weight: 700; font-family: 'Noto Sans TC', 'Noto Sans JP', sans-serif; }
+        .green-card { background: #ffffff; color: #333; padding: 45px 50px; border-radius: 30px; min-width: 60%; box-shadow: 0 20px 50px rgba(0,0,0,0.3); border-bottom: 10px solid var(--accent-pink); border-top: 2px solid white; }
+        .green-card h1 { font-size: 4.5rem; margin: 0; color: #2d3436; }
+        .green-card h3 { font-size: 1.9rem; color: #636e72; margin-top: 10px; font-family: 'Noto Sans TC', 'Noto Sans JP', sans-serif; }
+
+        /* Persistent Mini Green Card Banner */
+        .mini-green-banner {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 14px;
+            flex-wrap: wrap;
+            background: rgba(255, 255, 255, 0.96);
+            color: #2d3436;
+            padding: 8px 22px;
+            border-radius: 50px;
+            border: 3px solid var(--accent-green);
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+            margin-bottom: 10px;
+            max-width: 92%;
+        }
+        .mini-green-tag {
+            background: var(--accent-green);
+            color: #fff;
+            font-size: 0.85rem;
+            font-weight: 900;
+            padding: 3px 10px;
+            border-radius: 20px;
+        }
+        .mini-green-eng { font-size: 1.35rem; font-weight: 900; color: #2d3436; }
+        .mini-green-chi { font-size: 1.05rem; font-weight: 700; color: #636e72; font-family: 'Noto Sans TC', 'Noto Sans JP', sans-serif; }
+
+        /* Double Points Badge */
+        .double-points-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: linear-gradient(135deg, #ff7675, #ea384d);
+            color: #fff;
+            font-weight: 900;
+            padding: 6px 18px;
+            border-radius: 50px;
+            border: 2px solid var(--accent-yellow);
+            box-shadow: 0 0 18px rgba(234, 56, 77, 0.7);
+            font-size: 0.98rem;
+            animation: pulseBanner 1.2s infinite;
+        }
+        .double-points-badge.compact {
+            padding: 3px 12px;
+            font-size: 0.85rem;
+        }
+
+        .card-grid-container { width: 95%; height: 64vh; overflow-y: auto; background: rgba(255,255,255,0.05); border-radius: 20px; padding: 20px; box-sizing: border-box; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 18px; }
+        
+        .judge-icon { font-size: 3.2rem; animation: run 1s infinite alternate; display: inline-block; margin: 0 10px; }
+        @keyframes run { from { transform: translateX(-12px) rotate(-8deg); } to { transform: translateX(12px) rotate(8deg); } }
+
+        /* --- Judge Standby Countdown & Scoreboard Styles --- */
+        #screen-judge-standby {
+            justify-content: space-between;
+            padding: 84px 20px 18px 20px;
+            gap: 8px;
+        }
+        .standby-header {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+        }
+        .standby-header h1 {
+            font-size: 1.35rem;
+            margin: 0;
+            letter-spacing: 1px;
+            opacity: 0.95;
+        }
+        .standby-header h2 {
+            font-size: clamp(1.2rem, 2.3vw, 1.9rem);
+            color: var(--accent-yellow);
+            margin: 0;
+            line-height: 1.25;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        .standby-role-reminder {
+            background: rgba(0, 206, 201, 0.2);
+            border: 1px solid var(--accent-blue);
+            color: #fff;
+            padding: 5px 18px;
+            border-radius: 30px;
+            font-size: 0.92rem;
+            font-family: 'Poppins', 'Noto Sans TC', 'Noto Sans JP', sans-serif;
+            font-weight: 700;
+        }
+        .standby-countdown-banner {
+            background: rgba(0, 0, 0, 0.35);
+            border: 2px solid var(--accent-yellow);
+            border-radius: 50px;
+            padding: 8px 26px;
+            font-size: clamp(1rem, 1.8vw, 1.4rem);
+            font-weight: 900;
+            color: var(--accent-yellow);
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+            transition: all 0.3s ease;
+        }
+        .standby-countdown-banner.time-up {
+            background: rgba(234, 56, 77, 0.28);
+            border-color: var(--accent-pink);
+            color: #fff;
+            box-shadow: 0 0 20px rgba(234, 56, 77, 0.6);
+            animation: pulseBanner 1.2s infinite;
+        }
+        @keyframes pulseBanner {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.03); }
+        }
+
+        .standby-scoreboard-grid {
+            width: 100%;
+            max-width: 1200px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 12px;
+            padding: 14px;
+            background: rgba(0, 0, 0, 0.22);
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            max-height: 46vh;
+            overflow-y: auto;
+            box-sizing: border-box;
+        }
+        .standby-team-card {
+            background: rgba(255, 255, 255, 0.14);
+            border: 2px solid rgba(255, 255, 255, 0.25);
+            border-radius: 16px;
+            padding: 12px 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            position: relative;
+            transition: all 0.25s ease;
+            user-select: none;
+        }
+        .standby-team-card.clickable {
+            cursor: pointer;
+        }
+        .standby-team-card.clickable:hover {
+            transform: translateY(-3px);
+            border-color: var(--accent-yellow);
+            background: rgba(255, 255, 255, 0.22);
+        }
+        .standby-team-card.penalized {
+            background: rgba(234, 56, 77, 0.35);
+            border-color: var(--accent-pink);
+            box-shadow: 0 0 16px rgba(234, 56, 77, 0.55);
+        }
+        .standby-team-name {
+            font-size: 1rem;
+            font-weight: 800;
+            color: var(--accent-yellow);
+        }
+        .standby-team-score {
+            font-size: 2rem;
+            font-weight: 900;
+            color: #ffffff;
+            line-height: 1;
+            text-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+        }
+        .standby-penalty-badge {
+            position: absolute;
+            top: -8px;
+            right: -8px;
+            background: var(--accent-pink);
+            color: #fff;
+            font-size: 0.85rem;
+            font-weight: 900;
+            padding: 3px 8px;
+            border-radius: 20px;
+            border: 2px solid #fff;
+            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.3);
+        }
+        .standby-checkbox-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            margin-top: 4px;
+            padding: 5px 8px;
+            border-radius: 10px;
+            background: rgba(0, 0, 0, 0.25);
+            font-size: 0.78rem;
+            font-family: 'Poppins', 'Noto Sans TC', 'Noto Sans JP', sans-serif;
+            font-weight: 700;
+            color: #fff;
+            width: 100%;
+            box-sizing: border-box;
+        }
+        .standby-checkbox-row input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            accent-color: var(--accent-pink);
+            cursor: pointer;
+            margin: 0;
+        }
+
+        /* Responsive Dynamic Team Grid (3–12 Teams) */
+        .dynamic-team-grid {
+            display: grid;
+            grid-template-columns: repeat(var(--grid-cols, 6), minmax(0, 1fr));
+            gap: 16px;
+            width: 100%;
+            max-width: 1500px;
+            padding: 14px 16px;
+            box-sizing: border-box;
+        }
+        .dynamic-team-grid .card {
+            min-height: 92px;
+            padding: 14px 10px;
+        }
+        .dynamic-team-grid .card h3 { font-size: 1.2rem; }
+        .dynamic-team-grid .card p { font-size: 0.92rem; }
+
+        /* Pitch Sentence Scaffolds (3-Step Horizontal Flow, No Titles) */
+        .scaffold-flow {
+            display: grid;
+            grid-template-columns: 1fr auto 1fr auto 1fr;
+            align-items: stretch;
+            gap: 12px;
+            width: 100%;
+            max-width: 1450px;
+            margin-top: 8px;
+            background: rgba(0, 0, 0, 0.28);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            border-radius: 20px;
+            padding: 14px 18px;
+            box-sizing: border-box;
+            text-align: left;
+        }
+        .scaffold-col {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            justify-content: center;
+        }
+        .scaffold-arrow {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8rem;
+            color: var(--accent-yellow);
+            opacity: 0.85;
+        }
+        .scaffold-item {
+            background: rgba(255, 255, 255, 0.12);
+            border-left: 4px solid var(--accent-blue);
+            border-radius: 12px;
+            padding: 10px 14px;
+            font-family: 'Poppins', 'Noto Sans TC', 'Noto Sans JP', sans-serif;
+            font-size: clamp(0.88rem, 1.15vw, 1.05rem);
+            line-height: 1.45;
+            color: #ffffff;
+        }
+        .scaffold-item:nth-child(2) {
+            border-left-color: var(--accent-yellow);
+        }
+        .hl-red {
+            color: #ff9ff3;
+            background: rgba(234, 56, 77, 0.35);
+            padding: 1px 6px;
+            border-radius: 6px;
+            font-weight: 800;
+        }
+        .hl-green {
+            color: #55efc4;
+            background: rgba(0, 184, 148, 0.32);
+            padding: 1px 6px;
+            border-radius: 6px;
+            font-weight: 800;
+        }
+        .hl-team {
+            color: var(--accent-yellow);
+            font-weight: 900;
+        }
+        @media (max-width: 960px) {
+            .scaffold-flow { grid-template-columns: 1fr; }
+            .scaffold-arrow { display: none; }
+        }
+
+        .played-card-wrapper { position: relative; width: 100%; transition: opacity 0.3s, transform 0.3s; }
+        .group-label { background: #2d3436; color: var(--accent-yellow); padding: 5px 12px; border-radius: 20px; position: absolute; top: -12px; left: 50%; transform: translateX(-50%); z-index: 5; font-size: 0.9rem; font-weight: 900; box-shadow: 0 4px 5px rgba(0,0,0,0.2); white-space: nowrap; }
+
+        .played-card-wrapper.dimmed { opacity: 0.3; transform: scale(0.92); pointer-events: none; }
+        .played-card-wrapper.speaking { transform: scale(1.06); z-index: 100; }
+        .played-card-wrapper.speaking .card { border-color: var(--accent-pink); box-shadow: 0 0 20px var(--accent-pink); }
+        
+        .voted-mark { position: absolute; bottom: -10px; right: -10px; background: var(--accent-pink); color: white; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 900; box-shadow: 0 4px 10px rgba(0,0,0,0.3); font-size: 1.2rem; border: 3px solid white; z-index: 20; }
+        .voted-mark.vote-1 { right: 35px; background: #0984e3; z-index: 19; } 
+
+        /* Results MVP & +X Badges */
+        .mvp-banner {
+            margin: 8px 0 4px 0;
+            background: rgba(252, 227, 138, 0.2);
+            border: 2px solid var(--accent-yellow);
+            color: var(--accent-yellow);
+            padding: 8px 24px;
+            border-radius: 50px;
+            font-size: 1.1rem;
+            font-weight: 900;
+            box-shadow: 0 0 16px rgba(252, 227, 138, 0.35);
+        }
+        .chart-container { display: flex; align-items: flex-end; gap: 15px; height: 350px; width: 90%; margin-top: 14px; background: rgba(0,0,0,0.2); padding: 36px 30px 24px 30px; border-radius: 20px; border: 1px solid rgba(255,255,255,0.1); overflow-x: auto; box-sizing: border-box; }
+        .bar-group { flex: 1; display: flex; flex-direction: column; align-items: center; height: 100%; justify-content: flex-end; min-width: 48px; position: relative; }
+        .round-gain-badge {
+            margin-bottom: 6px;
+            background: var(--accent-green);
+            color: #fff;
+            font-size: 0.9rem;
+            font-weight: 900;
+            padding: 2px 10px;
+            border-radius: 20px;
+            box-shadow: 0 0 12px rgba(0, 184, 148, 0.7);
+            animation: bounce 1.8s infinite;
+        }
+        .bar { width: 70%; background: linear-gradient(to top, var(--accent-pink), #ff7675); border-radius: 10px 10px 0 0; transition: height 1s cubic-bezier(0.175, 0.885, 0.32, 1.275); height: 0; display: flex; align-items: flex-start; justify-content: center; color: white; font-weight: bold; padding-top: 10px; font-size: 1.2rem; box-shadow: 0 0 15px rgba(234, 56, 77, 0.5); min-height: 36px; box-sizing: border-box; }
+        .bar.negative-bar { background: linear-gradient(to top, #636e72, #b2bec3); box-shadow: none; }
+        .bar-label { margin-top: 12px; font-weight: 900; font-size: 1.1rem; color: rgba(255,255,255,0.9); }
+        .leader-bar { background: linear-gradient(to top, var(--accent-yellow), #ffeaa7) !important; color: #333 !important; box-shadow: 0 0 20px rgba(252, 227, 138, 0.6) !important; }
+
+        .modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); display: none; justify-content: center; align-items: center; z-index: 2000; backdrop-filter: blur(5px); }
+        .modal.open { display: flex; }
+        .modal-content { background: white; color: #333; padding: 30px 42px; border-radius: 30px; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,0.5); max-width: 640px; width: 90%; max-height: 90vh; overflow-y: auto; border: 5px solid var(--accent-yellow); box-sizing: border-box; }
+        .modal-content h2 { font-size: 1.75rem; margin: 0 0 16px 0; color: #2d3436; }
+        .modal-body { font-size: 1.08rem; text-align: left; line-height: 1.65; margin-bottom: 24px; white-space: pre-line; color: #555; font-family: 'Poppins', 'Noto Sans TC', 'Noto Sans JP', sans-serif; }
+        .modal-actions { display: flex; gap: 16px; justify-content: center; margin-top: 20px; flex-wrap: wrap; }
+
+        /* Settings Modal Sections */
+        .settings-section-title {
+            text-align: left;
+            font-family: 'Poppins', 'Noto Sans TC', 'Noto Sans JP', sans-serif;
+            font-size: 0.98rem;
+            font-weight: 800;
+            color: #2d3436;
+            margin: 16px 0 8px 0;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .lang-options {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin: 8px 0 12px 0;
+            text-align: left;
+        }
+        @media (max-width: 560px) {
+            .lang-options { grid-template-columns: 1fr; }
+        }
+        .lang-option-btn {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 11px 14px;
+            border-radius: 14px;
+            border: 3px solid #dfe6e9;
+            background: #f8f9fa;
+            color: #2d3436;
+            cursor: pointer;
+            font-family: 'Poppins', 'Noto Sans TC', 'Noto Sans JP', sans-serif;
+            font-size: 0.95rem;
+            font-weight: 700;
+            transition: all 0.2s ease;
+            gap: 8px;
+        }
+        .lang-option-btn:hover {
+            border-color: var(--accent-blue);
+            background: #eefcfc;
+        }
+        .lang-option-btn.selected {
+            border-color: var(--accent-green);
+            background: #e6fff8;
+            box-shadow: 0 4px 12px rgba(0, 184, 148, 0.22);
+        }
+        .lang-option-sub {
+            font-size: 0.78rem;
+            font-weight: 500;
+            color: #636e72;
+            display: block;
+            margin-top: 2px;
+        }
+        .lang-check-icon {
+            font-size: 1.15rem;
+            opacity: 0;
+            transition: opacity 0.2s;
+            flex-shrink: 0;
+        }
+        .lang-option-btn.selected .lang-check-icon {
+            opacity: 1;
+        }
+
+        /* Round Limit Setting Controls */
+        .round-limit-box {
+            background: #f8f9fa;
+            border: 2px solid #dfe6e9;
+            border-radius: 16px;
+            padding: 14px 16px;
+            text-align: left;
+            font-family: 'Poppins', 'Noto Sans TC', 'Noto Sans JP', sans-serif;
+        }
+        .round-limit-controls {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .round-limit-input {
+            width: 90px;
+            padding: 8px 10px;
+            border-radius: 10px;
+            border: 2px solid #b2bec3;
+            font-size: 1.05rem;
+            font-weight: 800;
+            text-align: center;
+            font-family: 'Poppins', sans-serif;
+            color: #2d3436;
+        }
+        .round-limit-input:focus {
+            outline: none;
+            border-color: var(--accent-green);
+        }
+        .round-preset-group {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            flex: 1;
+        }
+        .round-preset-btn {
+            padding: 6px 12px;
+            border-radius: 10px;
+            border: 2px solid #dfe6e9;
+            background: #ffffff;
+            color: #2d3436;
+            font-weight: 700;
+            font-size: 0.88rem;
+            cursor: pointer;
+            font-family: 'Poppins', 'Noto Sans TC', 'Noto Sans JP', sans-serif;
+            transition: all 0.15s ease;
+        }
+        .round-preset-btn:hover {
+            border-color: var(--accent-blue);
+            background: #eefcfc;
+        }
+        .round-preset-btn.active {
+            border-color: var(--accent-green);
+            background: var(--accent-green);
+            color: #fff;
+        }
+        .round-limit-preview {
+            margin-top: 10px;
+            font-size: 0.86rem;
+            font-weight: 700;
+            color: #d63031;
+            background: #fff5f5;
+            border: 1px solid #fab1a0;
+            border-radius: 10px;
+            padding: 8px 12px;
+            line-height: 1.45;
+        }
+
+        .settings-note {
+            margin-top: 12px;
+            font-size: 0.82rem;
+            color: #636e72;
+            text-align: left;
+            background: #f1f2f6;
+            padding: 10px 14px;
+            border-radius: 12px;
+            line-height: 1.5;
+            font-family: 'Poppins', 'Noto Sans TC', 'Noto Sans JP', sans-serif;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div id="printable-area">
+        <div class="print-half-page" id="print-section-top">
+            <div class="print-header" id="print-header-top"></div>
+            <div class="print-grid" id="print-content-top"></div>
+            <div class="print-pitch-box" id="print-pitch-top"></div>
+        </div>
+        <div class="print-half-page" id="print-section-bottom">
+            <div class="print-header" id="print-header-bottom"></div>
+            <div class="print-grid" id="print-content-bottom"></div>
+            <div class="print-pitch-box" id="print-pitch-bottom"></div>
+        </div>
+    </div>
+
+    <div id="top-info-bar">
+        <div class="brand-text">
+            <span>⚡ Logic Genius Brawl</span>
+        </div>
+        <div id="game-progress">Setup Phase | 備戰狀態</div>
+        <div class="controls-area">
+            <div id="digital-timer">00:00</div>
+            
+            <div class="timer-setup">
+                <input type="number" id="timer-setting" class="timer-input" value="120">
+                <button class="btn btn-small btn-green" onclick="startTimer()">▶</button>
+                <button class="btn btn-small" onclick="resetTimer()">↺</button>
+            </div>
+
+            <button class="nav-btn" id="btn-settings" onclick="openSettingsModal()">⚙️ Settings | 設定</button>
+            <button class="nav-btn end-early-btn" id="btn-early-end" style="display:none;" onclick="confirmEarlyEnd()">🏁 End Early | 提前結束</button>
+            <button class="nav-btn info-btn" id="btn-help" onclick="showCurrentHelp()">ℹ️ Intel | 說明書</button>
+            <button class="nav-btn" id="btn-rewind" onclick="goBack()">🔙 Rewind | 倒帶</button>
+            <button class="nav-btn danger" id="btn-abort" onclick="confirmGoHome()">🏠 Abort | 溜了溜了</button>
+        </div>
+    </div>
+
+    <div id="timer-progress-track">
+        <div id="timer-progress-fill"></div>
+    </div>
+
+    <div id="screen-upload" class="screen active">
+        <div class="upload-area">
+            <span class="emoji-title">🧠 🥊</span>
+            <h1>Logic Genius Brawl<br><span id="upload-subtitle" style="font-size:1.35rem; opacity:0.85;">腦洞大開大亂鬥</span></h1>
+            
+            <div class="upload-group">
+                <label class="upload-label" id="lbl-step1">1. Download Template (CSV) | 下載範本</label>
+                <button class="btn" id="btn-download-tpl" style="width:100%" onclick="downloadTemplate()">Download Template</button>
+            </div>
+
+            <div class="upload-group">
+                <label class="upload-label" id="lbl-step2">2. Number of Teams | 設定組數</label>
+                <select id="group-count"></select>
+            </div>
+
+            <div class="upload-group">
+                <label class="upload-label" id="lbl-step3">3. Upload CSV File | 上傳題目檔</label>
+                <input type="file" id="csv-file" accept=".csv">
+            </div>
+            
+            <div class="action-buttons">
+                <button class="btn btn-green" id="btn-start-game" style="flex:1;" onclick="processFile()">Start Game | 開戰！</button>
+                <button class="btn btn-blue" id="btn-print-cards" style="flex:1;" onclick="printRedCards()">🖨️ Print | 列印</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="screen-green-card" class="screen">
+        <h2 id="green-round-heading">ROUND 1 | 第 1 回合</h2>
+        <div id="green-double-badge" class="double-points-badge" style="display:none; margin-bottom: 14px;">🔥 DOUBLE POINTS ×2 | 最後關鍵回合・積分加倍！</div>
+        <div id="current-green-card" class="green-card">
+            <h1 id="green-eng">Loading...</h1>
+            <h3 id="green-chi">...</h3>
+        </div>
+        <p id="green-step1-label" style="margin-top: 24px; margin-bottom: 0; font-size: 1.4rem; font-weight: bold; color: var(--accent-yellow);">Step 1: Brainstorming | 燒腦時間</p>
+        <button class="btn" id="btn-green-next" style="margin-top: 22px;" onclick="finishGreenCard()">Time's Up! Next Step >> | 想到了！下一關</button>
+    </div>
+
+    <div id="screen-judge-standby" class="screen">
+        <div class="standby-header">
+            <h1 id="standby-title">👨‍⚖️ SUMMONING | 召喚儀式 👩‍⚖️</h1>
+            <h2>
+                <span id="standby-subtitle">Judges, please take the stage! | 有請各組「大法官」上台！</span>
+                <span class="judge-icon">🏃💨</span>
+            </h2>
+            <div class="standby-role-reminder" id="standby-role-reminder">📢 Judge = Pitcher | Rotate each round | 大法官兼任 Pitch 代表｜每回合請派不同組員上台</div>
+            <div id="standby-countdown-banner" class="standby-countdown-banner">⏱️ 10s Countdown | 倒數 10 秒</div>
+        </div>
+
+        <div id="standby-scoreboard" class="standby-scoreboard-grid"></div>
+
+        <button class="btn btn-green" id="btn-judges-ready" onclick="goToSelectCards()">Judges Ready | 大法官就位 -> 開選</button>
+    </div>
+
+    <div id="screen-select-cards" class="screen">
+        <div class="mini-green-banner" id="mini-green-select"></div>
+        <h2 id="selection-instruction" style="margin: 4px 0;">Team 1, make your move! | 第 1 組，就決定是你了！</h2>
+        <p id="select-collision-tip" style="margin: 0 0 10px 0; font-size: 0.95rem; opacity: 0.9; font-family: 'Poppins', 'Noto Sans TC', 'Noto Sans JP', sans-serif;">⚡ Collisions allowed—out-argue your rivals! | 允許撞牌，撞牌就看誰比較會拗！</p>
+        <div class="card-grid-container" id="red-card-pool"></div>
+    </div>
+
+    <div id="screen-pitch" class="screen">
+        <div class="mini-green-banner" id="mini-green-pitch"></div>
+        <h2 id="pitch-title" style="margin: 4px 0;">Step 3: Judge Pitch Time | 大法官拉票時間</h2>
+        <p style="font-size:1.05rem; opacity: 0.9; margin: 2px 0 8px 0;" id="pitch-instruction">On-stage Judges, get ready to pitch for 30s! | 台上大法官準備好進行 30 秒拉票！</p>
+        <div class="dynamic-team-grid" id="pitch-container"></div>
+        <div class="scaffold-flow" id="pitch-scaffolds"></div>
+        <div style="margin-top: 14px;">
+            <button class="btn" id="pitch-action-btn" onclick="nextPitchGroup()">Start Team 1 Pitch (30s)</button>
+        </div>
+    </div>
+
+    <div id="screen-voting" class="screen">
+        <div class="mini-green-banner" id="mini-green-voting"></div>
+        <h2 id="voting-instruction" style="margin: 4px 0;">Judge from Team 1, cast votes! | 第 1 組大法官，請給分！</h2>
+        <div id="voting-double-badge" class="double-points-badge compact" style="display:none; margin-bottom: 6px;">🔥 DOUBLE POINTS ×2 | 本回合每票 +2 分！</div>
+        <p id="voting-rule-tip" style="background: rgba(234, 56, 77, 0.22); padding: 6px 18px; border-radius: 20px; border: 1px solid var(--accent-pink); margin: 4px 0 8px 0; font-size: 0.95rem; font-family: 'Poppins', 'Noto Sans TC', 'Noto Sans JP', sans-serif;">
+            ⚠️ Rule: 2 votes/judge. Can vote self once. | 規則：每人兩票，可以自肥一票，不能兩票都給自己！
+        </p>
+        <div class="dynamic-team-grid" id="voting-container"></div>
+    </div>
+
+    <div id="screen-result" class="screen">
+        <h2 id="result-title" style="margin: 0 0 6px 0;">Current Standings | 現在誰最狂</h2>
+        <div id="result-double-badge" class="double-points-badge compact" style="display:none; margin-bottom: 6px;">🔥 DOUBLE POINTS ×2 ROUND | 積分加倍回合</div>
+        <h3 id="result-subtitle" style="margin:0; font-size: 1.3rem; color: var(--accent-yellow);">🏆 Total Cumulative Score | 累計總積分 🏆</h3>
+        <div id="result-mvp-banner" class="mvp-banner" style="display:none;"></div>
+        <div class="chart-container" id="result-chart"></div>
+        <button id="next-round-btn" class="btn btn-green" onclick="nextRound()" style="margin-top: 20px; font-size: 1.4rem;">Next Round! | 繼續廝殺！</button>
+    </div>
+
+    <!-- Generic Alert / Help Modal -->
+    <div id="modal-overlay" class="modal">
+        <div class="modal-content">
+            <h2 id="modal-msg">Title</h2>
+            <div id="modal-body" class="modal-body" style="display:none;"></div>
+            <div id="modal-btn-container">
+                <button class="btn" id="modal-ok-btn" onclick="closeModal()">OK (Enter)</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="settings-modal" class="modal" onclick="if(event.target === this) closeSettingsModal()">
+        <div class="modal-content">
+            <h2 id="settings-modal-title">⚙️ Settings | 設定</h2>
+
+            <div class="settings-section-title" id="settings-lang-title">🌐 Display Language | 語言顯示模式</div>
+            <div class="lang-options">
+                <button type="button" class="lang-option-btn" data-lang="en" onclick="setLanguageMode('en')">
+                    <div>
+                        <div>English Only（純英文）</div>
+                        <span class="lang-option-sub">English interface &amp; cards</span>
+                    </div>
+                    <span class="lang-check-icon">✅</span>
+                </button>
+                <button type="button" class="lang-option-btn" data-lang="en-zh" onclick="setLanguageMode('en-zh')">
+                    <div>
+                        <div>English + 中文（英+中）</div>
+                        <span class="lang-option-sub">English &amp; Traditional Chinese</span>
+                    </div>
+                    <span class="lang-check-icon">✅</span>
+                </button>
+                <button type="button" class="lang-option-btn" data-lang="en-ja" onclick="setLanguageMode('en-ja')">
+                    <div>
+                        <div>English + 日本語（英+日）</div>
+                        <span class="lang-option-sub">English &amp; Japanese</span>
+                    </div>
+                    <span class="lang-check-icon">✅</span>
+                </button>
+                <button type="button" class="lang-option-btn" data-lang="en-zh-ja" onclick="setLanguageMode('en-zh-ja')">
+                    <div>
+                        <div>英 + 中 + 日</div>
+                        <span class="lang-option-sub">English, Chinese &amp; Japanese</span>
+                    </div>
+                    <span class="lang-check-icon">✅</span>
+                </button>
+            </div>
+
+            <div class="settings-section-title" id="settings-rounds-title">🎯 End at Round N | 設定第 N 局結束</div>
+            <div class="round-limit-box">
+                <div class="round-limit-controls">
+                    <input type="number" id="max-rounds-input" class="round-limit-input" min="0" max="99" placeholder="All" oninput="onMaxRoundsInput(this.value)">
+                    <div class="round-preset-group" id="round-preset-group">
+                        <button type="button" class="round-preset-btn" data-rounds="0" onclick="setConfiguredMaxRounds(0)">All</button>
+                        <button type="button" class="round-preset-btn" data-rounds="4" onclick="setConfiguredMaxRounds(4)">4</button>
+                        <button type="button" class="round-preset-btn" data-rounds="5" onclick="setConfiguredMaxRounds(5)">5</button>
+                        <button type="button" class="round-preset-btn" data-rounds="6" onclick="setConfiguredMaxRounds(6)">6</button>
+                        <button type="button" class="round-preset-btn" data-rounds="8" onclick="setConfiguredMaxRounds(8)">8</button>
+                        <button type="button" class="round-preset-btn" data-rounds="10" onclick="setConfiguredMaxRounds(10)">10</button>
+                    </div>
+                </div>
+                <div class="round-limit-preview" id="round-limit-preview"></div>
+            </div>
+
+            <div class="settings-note" id="settings-csv-note"></div>
+            <div class="modal-actions">
+                <button class="btn btn-green" id="btn-settings-done" onclick="closeSettingsModal()">Done | 完成</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Early End Confirm Modal -->
+    <div id="early-end-confirm-modal" class="modal" onclick="if(event.target === this) closeEarlyEndModal()">
+        <div class="modal-content">
+            <h2 id="early-end-title">🏁 End Game Early? | 確定提前結束？</h2>
+            <p id="early-end-desc" style="font-size: 1.15rem; color: #555; font-family: 'Poppins', 'Noto Sans TC', 'Noto Sans JP', sans-serif;">This will immediately tally the final cumulative scores. | 按下後將直接結算目前的累計總成績。</p>
+            <div class="modal-actions">
+                <button class="btn btn-pink" id="btn-confirm-early-end" onclick="endGameEarly()">🏁 End &amp; Tally | 直接結算</button>
+                <button class="btn" id="btn-cancel-early-end" style="background:#ccc;" onclick="closeEarlyEndModal()">Cancel | 取消</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Home Confirm Modal -->
+    <div id="home-confirm-modal" class="modal" onclick="if(event.target === this) closeHomeModal()">
+        <div class="modal-content">
+            <h2 id="home-confirm-title">Abort Mission? | 真的要溜之大吉？</h2>
+            <p id="home-confirm-desc" style="font-size: 1.15rem; color: #666; font-family: 'Poppins', 'Noto Sans TC', 'Noto Sans JP', sans-serif;">Progress will be lost. | 遊戲進度會直接消失喔。</p>
+            <div class="modal-actions">
+                <button class="btn btn-green" id="btn-confirm-home" onclick="goHome()">🏠 Abort | 溜了</button>
+                <button class="btn" id="btn-cancel-home" style="background:#ccc;" onclick="closeHomeModal()">Cancel | 取消</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- Global Variables ---
+        let greenCards = [];
+        let redCards = [];
+        let initialGreenCount = 0;
+        let playedCards = {}; 
+        let currentGreenCard = { eng: '', chi: '', jpn: '' };
+        let currentRound = 1;
+        let totalRounds = 0;
+        let isDoublePoints = false;
+        let isEarlyEnded = false;
+        let globalScores = {}; 
+        let roundScores = {};
+        let totalGroups = 6;
+        let currentPitchGroup = 0; 
+        let currentSelectingGroup = 1;
+        let currentVotingGroup = 1;
+        let tempVotesCount = 0;
+        let votedGroupsInThisTurn = [];
+        let votingHistory = {}; 
+        let groupUsedCards = {}; 
+        let standbyPenalizedGroups = new Set();
+        let standbyTimeUp = false;
+        let currentAudio = null;
+        let voices = [];
+
+        // Language mode: 'en' | 'en-zh' | 'en-ja' | 'en-zh-ja'
+        let langMode = localStorage.getItem('lgb_lang_mode') || 'en-zh';
+        if (!['en', 'en-zh', 'en-ja', 'en-zh-ja'].includes(langMode)) langMode = 'en-zh';
+
+        // Configured end round (0 = play all green cards in CSV)
+        let configuredMaxRounds = parseInt(localStorage.getItem('lgb_max_rounds') || '0', 10);
+        if (isNaN(configuredMaxRounds) || configuredMaxRounds < 0) configuredMaxRounds = 0;
+
+        // Track current progress state so language switching updates top bar accurately
+        let currentProgressState = { key: 'setup' };
+
+        // Init voices
+        window.speechSynthesis.onvoiceschanged = () => {
+            voices = window.speechSynthesis.getVoices();
+        };
+
+        // --- Round Limit & Double Points Helpers ---
+        function getEffectiveTotalRounds() {
+            if (initialGreenCount <= 0) {
+                return configuredMaxRounds > 0 ? configuredMaxRounds : 0;
+            }
+            if (configuredMaxRounds > 0) {
+                return Math.min(configuredMaxRounds, initialGreenCount);
+            }
+            return initialGreenCount;
+        }
+
+        function computeIsDoublePoints(roundNum, effTotal) {
+            return effTotal >= 2 && roundNum >= effTotal - 1;
+        }
+
+        function isCurrentGameFinished() {
+            return isEarlyEnded || (greenCards.length === 0) || (totalRounds > 0 && currentRound >= totalRounds);
+        }
+
+        function updateRoundLimitUI() {
+            const input = document.getElementById('max-rounds-input');
+            if (input) {
+                input.value = configuredMaxRounds > 0 ? String(configuredMaxRounds) : '';
+                input.placeholder = t('All', '全部', '全部');
+            }
+            document.querySelectorAll('.round-preset-btn').forEach(btn => {
+                const val = parseInt(btn.dataset.rounds, 10);
+                if (val === 0) {
+                    btn.innerText = t('All', '全部', '全部');
+                }
+                btn.classList.toggle('active', val === configuredMaxRounds);
+            });
+
+            const preview = document.getElementById('round-limit-preview');
+            if (!preview) return;
+            const effTotal = getEffectiveTotalRounds();
+            if (configuredMaxRounds > 0) {
+                if (initialGreenCount > 0 && configuredMaxRounds > initialGreenCount) {
+                    const startDouble = Math.max(1, effTotal - 1);
+                    preview.innerText = '🔥 ' + t(
+                        `CSV has ${initialGreenCount} Green Cards, so game ends at Round ${effTotal}. Double Points (×2): Rounds ${startDouble} & ${effTotal}.`,
+                        `題庫共有 ${initialGreenCount} 張綠卡，將於第 ${effTotal} 局結束。最後 2 局（第 ${startDouble}、${effTotal} 局）分數加倍 ×2！`,
+                        `緑カードは計${initialGreenCount}枚のため第${effTotal}ラウンドで終了。ラスト2ラウンド（第${startDouble}・${effTotal}）は得点2倍！`,
+                        '\n'
+                    );
+                } else if (configuredMaxRounds >= 2) {
+                    preview.innerText = '🔥 ' + t(
+                        `Game ends at Round ${configuredMaxRounds}. Double Points (×2): Rounds ${configuredMaxRounds - 1} & ${configuredMaxRounds}!`,
+                        `將於第 ${configuredMaxRounds} 局結束。最後 2 局（第 ${configuredMaxRounds - 1}、${configuredMaxRounds} 局）分數加倍 ×2！`,
+                        `第${configuredMaxRounds}ラウンドで終了。ラスト2ラウンド（第${configuredMaxRounds - 1}・${configuredMaxRounds}）は得点2倍！`,
+                        '\n'
+                    );
+                } else {
+                    preview.innerText = '🔥 ' + t(
+                        `Game ends after Round 1 (single-round mode, standard ×1 scoring).`,
+                        `將於第 1 局結束（單局模式，採標準計分）。`,
+                        `第1ラウンドで終了（1ラウンドのみ・通常得点）。`,
+                        '\n'
+                    );
+                }
+            } else {
+                if (initialGreenCount >= 2) {
+                    preview.innerText = '🔥 ' + t(
+                        `Play all ${initialGreenCount} Green Cards. Double Points (×2): Rounds ${initialGreenCount - 1} & ${initialGreenCount}.`,
+                        `依題庫打完所有 ${initialGreenCount} 局。最後 2 局（第 ${initialGreenCount - 1}、${initialGreenCount} 局）分數加倍 ×2！`,
+                        `全${initialGreenCount}ラウンド実施。ラスト2ラウンド（第${initialGreenCount - 1}・${initialGreenCount}）は得点2倍！`,
+                        '\n'
+                    );
+                } else {
+                    preview.innerText = '🔥 ' + t(
+                        `Play all Green Cards in the CSV. The last 2 rounds earn Double Points (×2)!`,
+                        `不限局數（打完題庫所有綠卡），最後 2 局分數自動加倍 ×2！`,
+                        `CSVの緑カードを全てプレイ。ラスト2ラウンドは自動で得点2倍！`,
+                        '\n'
+                    );
+                }
+            }
+        }
+
+        function applyRoundLimitChange() {
+            const activeScreen = document.querySelector('.screen.active');
+            totalRounds = getEffectiveTotalRounds();
+
+            // Safely recalculate double points if voting hasn't recorded votes yet in this round
+            const canUpdateDoubleNow = !activeScreen
+                || activeScreen.id === 'screen-upload'
+                || activeScreen.id === 'screen-green-card'
+                || activeScreen.id === 'screen-judge-standby'
+                || activeScreen.id === 'screen-select-cards'
+                || activeScreen.id === 'screen-pitch'
+                || (activeScreen.id === 'screen-voting' && currentVotingGroup === 1 && tempVotesCount === 0);
+
+            if (canUpdateDoubleNow && totalRounds > 0) {
+                isDoublePoints = computeIsDoublePoints(currentRound, totalRounds);
+            }
+
+            updateRoundLimitUI();
+            applyLanguage();
+            updateEarlyEndVisibility();
+        }
+
+        function setConfiguredMaxRounds(val) {
+            const n = parseInt(val, 10);
+            configuredMaxRounds = (!isNaN(n) && n > 0) ? n : 0;
+            localStorage.setItem('lgb_max_rounds', String(configuredMaxRounds));
+            applyRoundLimitChange();
+            playTone(720, 'sine', 0.08);
+        }
+
+        function onMaxRoundsInput(rawVal) {
+            const trimmed = String(rawVal).trim();
+            if (trimmed === '' || trimmed === '0') {
+                configuredMaxRounds = 0;
+            } else {
+                const n = parseInt(trimmed, 10);
+                configuredMaxRounds = (!isNaN(n) && n > 0) ? n : 0;
+            }
+            localStorage.setItem('lgb_max_rounds', String(configuredMaxRounds));
+            applyRoundLimitChange();
+        }
+
+        // --- Translation Helpers ---
+        function t(en, zh, ja, sep = ' | ') {
+            if (langMode === 'en') return en;
+            if (langMode === 'en-zh') return zh ? `${en}${sep}${zh}` : en;
+            if (langMode === 'en-ja') return ja ? `${en}${sep}${ja}` : en;
+            const parts = [en];
+            if (zh) parts.push(zh);
+            if (ja) parts.push(ja);
+            return parts.join(sep);
+        }
+
+        function formatCardSub(card) {
+            if (!card || langMode === 'en') return '';
+            if (langMode === 'en-zh') return card.chi || '';
+            if (langMode === 'en-ja') return card.jpn || '';
+            const parts = [];
+            if (card.chi) parts.push(card.chi);
+            if (card.jpn) parts.push(card.jpn);
+            return parts.join(' / ');
+        }
+
+        function formatRoundLabel() {
+            const suffix = totalRounds > 0 ? ` / ${totalRounds}` : '';
+            return t(
+                `ROUND ${currentRound}${suffix}`,
+                `第 ${currentRound}${suffix} 回合`,
+                `第 ${currentRound}${suffix} ラウンド`
+            );
+        }
+
+        function getHelpText(screenId) {
+            const texts = {
+                'screen-upload': {
+                    en: "Download template, fill in cards, and upload the CSV file.",
+                    zh: "下載範本、填好卡片、上傳 CSV。搞定！",
+                    ja: "テンプレートをダウンロードし、カードを入力してCSVをアップロードしてください。"
+                },
+                'screen-green-card': {
+                    en: "[Brainstorming]\n120s countdown every round. Look at the Green Card and pick the best Red Card.",
+                    zh: "【燒腦時間】\n每回合 120 秒倒數。看綠卡想破頭，選出一張最神連結的紅卡。",
+                    ja: "【ブレインストーミング】\n各ラウンド120秒カウントダウン。緑カードに最も合う赤カードを選びましょう。"
+                },
+                'screen-judge-standby': {
+                    en: "[Judges]\nOne DIFFERENT representative from each team comes to the front within 10s. The Judge also serves as the Pitcher!\n⚠️ Time's up: check late teams to auto-deduct 1 point (-1).",
+                    zh: "【大法官】\n每回合請派不同組員在 10 秒內上台當大法官（兼任 Pitch 代表）。\n⚠️ 時間到時，老師可勾選未上台組別，自動扣 1 分。",
+                    ja: "【ジャッジ召喚】\n各チーム毎回別の代表者が10秒以内に前へ出て、ジャッジ兼プレゼン担当を務めます。\n⚠️ 時間切れ後、遅れたチームをチェックすると自動で1点減点（-1）されます。"
+                },
+                'screen-select-cards': {
+                    en: "[Selection]\nJudges tap your team's numbered card (#01, #02...).\n⚡ Collisions allowed! Only cards used by YOUR team in previous rounds are crossed out.",
+                    zh: "【命運的選擇】\n大法官依編號點選你們組的牌。\n⚡ 允許撞牌，撞牌就看誰比較會拗！僅鎖定自己組前幾回合用過的牌。",
+                    ja: "【カード選択】\nジャッジは番号（#01, #02...）でチームのカードを選択します。\n⚡ 他チームとの重複OK！自チームが過去ラウンドで使ったカードのみ使用不可です。"
+                },
+                'screen-pitch': {
+                    en: "[Judge Pitch Time]\nThe on-stage Judge pitches for 30s using the auto-filled sentence scaffolds below.",
+                    zh: "【大法官拉票時間】\n由台上大法官進行 30 秒拉票，可直接套用下方自動填入的句型。",
+                    ja: "【プレゼンタイム】\nステージ上のジャッジが下の例文テンプレートを使って30秒間アピールします。"
+                },
+                'screen-voting': {
+                    en: "[Voting]\nEach judge has 2 votes (can vote self once). Last 2 rounds = Double Points (×2)!",
+                    zh: "【審判時刻】\n每位大法官有 2 票（可自肥一票）。最後 2 回合積分加倍！",
+                    ja: "【投票タイム】\n各ジャッジは2票投票できます（自チームへの投票は1票まで）。ラスト2ラウンドは得点2倍！"
+                },
+                'screen-result': {
+                    en: "[Standings]\nCumulative scores, Round MVP, and +X round gains!",
+                    zh: "【戰績榜】\n累計總積分、本回合 MVP 與本回合得分亮點！",
+                    ja: "【順位表】\n累計スコア、ラウンドMVP、今回獲得ポイント（+X）が表示されます！"
+                }
+            };
+            const item = texts[screenId];
+            if (!item) return t("No instructions.", "這裡沒什麼好說的。", "説明はありません。", "\n");
+            return t(item.en, item.zh, item.ja, "\n\n");
+        }
+
+        function populateGroupCountSelect() {
+            const select = document.getElementById('group-count');
+            const prevVal = select.value || String(totalGroups || 6);
+            select.innerHTML = '';
+            for (let i = 3; i <= 12; i++) {
+                const opt = document.createElement('option');
+                opt.value = String(i);
+                const defEn = i === 6 ? ' (Default)' : '';
+                const defZh = i === 6 ? '（預設）' : '';
+                const defJa = i === 6 ? '（標準）' : '';
+                opt.innerText = t(`${i} Teams${defEn}`, `${i} 組${defZh}`, `${i} チーム${defJa}`);
+                if (String(i) === prevVal) opt.selected = true;
+                select.appendChild(opt);
+            }
+        }
+
+        function updateTopBarButtons() {
+            document.getElementById('btn-settings').innerText = '⚙️ ' + t('Settings', '設定', '設定');
+            document.getElementById('btn-early-end').innerText = '🏁 ' + t('End Early', '提前結束', '途中終了');
+            document.getElementById('btn-help').innerText = 'ℹ️ ' + t('Intel', '說明書', 'ヘルプ');
+            document.getElementById('btn-rewind').innerText = '🔙 ' + t('Rewind', '倒帶', '戻る');
+            document.getElementById('btn-abort').innerText = '🏠 ' + t('Abort', '溜了溜了', '終了');
+        }
+
+        function updateEarlyEndVisibility() {
+            const btn = document.getElementById('btn-early-end');
+            const activeScreen = document.querySelector('.screen.active');
+            if (!activeScreen || activeScreen.id === 'screen-upload') {
+                btn.style.display = 'none';
+                return;
+            }
+            if (activeScreen.id === 'screen-result' && isCurrentGameFinished()) {
+                btn.style.display = 'none';
+                return;
+            }
+            btn.style.display = 'flex';
+        }
+
+        function renderProgressText() {
+            const el = document.getElementById('game-progress');
+            const s = currentProgressState;
+            const roundTag = totalRounds > 0 ? `Round ${currentRound}/${totalRounds}` : `Round ${currentRound}`;
+            let text = '';
+            if (s.key === 'setup') {
+                text = t('Setup Phase', '備戰狀態', '準備中');
+            } else if (s.key === 'brainstorming') {
+                text = isDoublePoints
+                    ? `${roundTag} | ` + t('Step 1: Brainstorming (×2)', '燒腦時間 (×2)', 'ブレインストーミング (×2)')
+                    : `${roundTag} | ` + t('Step 1: Brainstorming', '燒腦時間', 'ブレインストーミング');
+            } else if (s.key === 'standby') {
+                text = `${roundTag} | ` + t('Judge Summoning', '大法官召喚', 'ジャッジ召喚');
+            } else if (s.key === 'select') {
+                text = `${roundTag} | ` + t('Step 2: Selection', '命運的選擇', 'カード選択');
+            } else if (s.key === 'pitch') {
+                text = `${roundTag} | ` + t('Step 3: Judge Pitch Time', '大法官拉票', 'プレゼンタイム');
+            } else if (s.key === 'voting') {
+                text = `${roundTag} | ` + t(`Step 4: Judge Voting (G${currentVotingGroup})`, `審判投票 (第 ${currentVotingGroup} 組)`, `投票 (チーム${currentVotingGroup})`);
+            } else if (s.key === 'result') {
+                text = `${roundTag} | ` + t('Step 5: Standings', '戰況總覽', '現在の順位');
+            } else if (s.key === 'final') {
+                text = t('Final Results', '最終結果', '最終結果');
+            }
+            el.innerText = text;
+        }
+
+        function setProgressState(key) {
+            currentProgressState = { key };
+            renderProgressText();
+        }
+
+        function applyLanguage() {
+            updateTopBarButtons();
+            renderProgressText();
+            populateGroupCountSelect();
+
+            // Upload screen
+            const sub = document.getElementById('upload-subtitle');
+            if (langMode === 'en') {
+                sub.style.display = 'none';
+            } else if (langMode === 'en-zh') {
+                sub.style.display = 'inline';
+                sub.innerText = '腦洞大開大亂鬥';
+            } else if (langMode === 'en-ja') {
+                sub.style.display = 'inline';
+                sub.innerText = 'ひらめき大乱闘';
+            } else {
+                sub.style.display = 'inline';
+                sub.innerText = '腦洞大開大亂鬥 | ひらめき大乱闘';
+            }
+            document.getElementById('lbl-step1').innerText = '1. ' + t('Download Template (CSV)', '下載範本', 'テンプレートをダウンロード (CSV)');
+            document.getElementById('btn-download-tpl').innerText = t('Download Template', '下載範本', 'テンプレート取得');
+            document.getElementById('lbl-step2').innerText = '2. ' + t('Number of Teams', '設定組數', 'チーム数');
+            document.getElementById('lbl-step3').innerText = '3. ' + t('Upload CSV File', '上傳題目檔', 'CSVファイルをアップロード');
+            document.getElementById('btn-start-game').innerText = t('Start Game', '開戰！', 'ゲーム開始！');
+            document.getElementById('btn-print-cards').innerText = '🖨️ ' + t('Print', '列印', '印刷');
+
+            // Green card screen
+            document.getElementById('green-round-heading').innerText = formatRoundLabel();
+            document.getElementById('green-double-badge').innerText = '🔥 ' + t('DOUBLE POINTS ×2', '最後關鍵回合・積分加倍！', '最終チャンス・得点2倍！');
+            document.getElementById('green-double-badge').style.display = isDoublePoints ? 'inline-flex' : 'none';
+            const greenSub = formatCardSub(currentGreenCard);
+            document.getElementById('green-chi').innerText = greenSub;
+            document.getElementById('green-chi').style.display = greenSub ? 'block' : 'none';
+            document.getElementById('green-step1-label').innerText = t('Step 1: Brainstorming', '燒腦時間', 'ステップ1：作戦タイム');
+            document.getElementById('btn-green-next').innerText = t("Time's Up! Next Step >>", '想到了！下一關', '次へ進む >>');
+
+            // Judge standby screen
+            document.getElementById('standby-title').innerText = '👨‍⚖️ ' + t('SUMMONING', '召喚儀式', 'ジャッジ召喚') + ' 👩‍⚖️';
+            document.getElementById('standby-subtitle').innerText = t('Judges, please take the stage!', '有請各組「大法官」上台！', '各チームのジャッジは前へどうぞ！');
+            document.getElementById('standby-role-reminder').innerText = '📢 ' + t('Judge = Pitcher (Rotate each round)', '大法官兼任 Pitch 代表｜每回合請派不同組員上台', 'ジャッジ兼プレゼン担当｜毎ラウンド別メンバーが交代');
+            document.getElementById('btn-judges-ready').innerText = t('Judges Ready -> Pick Cards', '大法官就位 -> 開選', '準備OK -> カード選択へ');
+
+            // Select cards screen
+            document.getElementById('selection-instruction').innerText = t(
+                `Team ${currentSelectingGroup}, make your move!`,
+                `第 ${currentSelectingGroup} 組，就決定是你了！`,
+                `チーム ${currentSelectingGroup}、カードを選べ！`
+            );
+            document.getElementById('select-collision-tip').innerText = '⚡ ' + t(
+                'Collisions allowed—out-argue your rivals!',
+                '允許撞牌，撞牌就看誰比較會拗！',
+                'カード重複OK！同じカードなら説得力勝負！'
+            );
+
+            // Voting screen
+            document.getElementById('voting-instruction').innerText = t(
+                `Judge from Team ${currentVotingGroup}, cast votes!`,
+                `第 ${currentVotingGroup} 組大法官，請給分！`,
+                `チーム ${currentVotingGroup} のジャッジ、投票してください！`
+            );
+            document.getElementById('voting-double-badge').innerText = '🔥 ' + t('DOUBLE POINTS ×2 (+2 pts/vote)', '本回合每票 +2 分！', '今回は1票 +2点！');
+            document.getElementById('voting-double-badge').style.display = isDoublePoints ? 'inline-flex' : 'none';
+            document.getElementById('voting-rule-tip').innerText = '⚠️ ' + t(
+                'Rule: 2 votes/judge. Can vote self once.',
+                '規則：每人兩票，可以自肥一票，不能兩票都給自己！',
+                'ルール：1人2票（自チームへの投票は1票まで）'
+            );
+
+            // Result screen static subtitle
+            document.getElementById('result-double-badge').innerText = '🔥 ' + t('DOUBLE POINTS ×2 ROUND', '積分加倍回合', '得点2倍ラウンド');
+            document.getElementById('result-subtitle').innerText = '🏆 ' + t('Total Cumulative Score', '累計總積分', '累計スコア') + ' 🏆';
+
+            // Settings modal
+            document.getElementById('settings-modal-title').innerText = '⚙️ ' + t('Settings', '設定', '設定');
+            document.getElementById('settings-lang-title').innerText = '🌐 ' + t('Display Language', '語言顯示模式', '表示言語');
+            document.getElementById('settings-rounds-title').innerText = '🎯 ' + t('End at Round N (Last 2 Rounds = ×2)', '設定第 N 局結束（最後 2 局分數加倍）', '第Nラウンドで終了（ラスト2ラウンド得点2倍）');
+            document.getElementById('btn-settings-done').innerText = t('Done', '完成', '完了');
+            document.getElementById('settings-csv-note').innerText = '💡 ' + t(
+                'Tip: Existing 3-column CSV files work as usual. Add an optional 4th column for Japanese card translations.',
+                '提示：原有的 3 欄 CSV 檔完全相容；若要在卡片顯示日文，可在 CSV 新增第 4 欄日文欄位。',
+                'ヒント：従来の3列CSVはそのまま使えます。カードに日本語を表示するには4列目を追加してください。',
+                '\n'
+            );
+            document.querySelectorAll('.lang-option-btn').forEach(btn => {
+                btn.classList.toggle('selected', btn.dataset.lang === langMode);
+            });
+            updateRoundLimitUI();
+
+            // Early end confirm modal
+            document.getElementById('early-end-title').innerText = '🏁 ' + t('End Game Early?', '確定提前結束？', 'ゲームを途中終了しますか？');
+            document.getElementById('early-end-desc').innerText = t(
+                'This will immediately tally the final cumulative scores.',
+                '按下後將直接結算目前的累計總成績。',
+                'これまでの累計スコアで最終結果をすぐ集計します。',
+                '\n'
+            );
+            document.getElementById('btn-confirm-early-end').innerText = '🏁 ' + t('End & Tally', '直接結算', '集計して終了');
+            document.getElementById('btn-cancel-early-end').innerText = t('Cancel', '取消', 'キャンセル');
+
+            // Home confirm modal
+            document.getElementById('home-confirm-title').innerText = t('Abort Mission?', '真的要溜之大吉？', 'ホームに戻りますか？');
+            document.getElementById('home-confirm-desc').innerText = t('Progress will be lost.', '遊戲進度會直接消失喔。', '現在の進行状況は失われます。', '\n');
+            document.getElementById('btn-confirm-home').innerText = '🏠 ' + t('Abort', '溜了', '終了する');
+            document.getElementById('btn-cancel-home').innerText = t('Cancel', '取消', 'キャンセル');
+
+            // Re-render dynamic parts of currently active screen
+            if (currentGreenCard.eng) updateMiniGreenBanners();
+            const activeScreen = document.querySelector('.screen.active');
+            if (activeScreen) {
+                if (activeScreen.id === 'screen-judge-standby') {
+                    updateStandbyCountdownBanner();
+                    renderJudgeStandbyScores();
+                } else if (activeScreen.id === 'screen-select-cards') {
+                    renderRedCardPool();
+                } else if (activeScreen.id === 'screen-pitch') {
+                    renderPitchCards(currentPitchGroup === 0 ? -1 : currentPitchGroup);
+                    updatePitchButton();
+                } else if (activeScreen.id === 'screen-voting') {
+                    renderVotingCards();
+                } else if (activeScreen.id === 'screen-result') {
+                    setProgressState(isCurrentGameFinished() ? 'final' : 'result');
+                    updateResultScreenTexts();
+                }
+            }
+        }
+
+        // --- Settings Modal Controls ---
+        function openSettingsModal() {
+            document.querySelectorAll('.lang-option-btn').forEach(btn => {
+                btn.classList.toggle('selected', btn.dataset.lang === langMode);
+            });
+            updateRoundLimitUI();
+            document.getElementById('settings-modal').classList.add('open');
+        }
+
+        function closeSettingsModal() {
+            document.getElementById('settings-modal').classList.remove('open');
+        }
+
+        function setLanguageMode(mode) {
+            langMode = mode;
+            localStorage.setItem('lgb_lang_mode', mode);
+            applyLanguage();
+            playTone(720, 'sine', 0.08);
+        }
+
+        // --- Early End Controls ---
+        function confirmEarlyEnd() {
+            const activeScreen = document.querySelector('.screen.active');
+            if (!activeScreen || activeScreen.id === 'screen-upload') return;
+            document.getElementById('early-end-confirm-modal').classList.add('open');
+        }
+
+        function closeEarlyEndModal() {
+            document.getElementById('early-end-confirm-modal').classList.remove('open');
+        }
+
+        function endGameEarly() {
+            closeEarlyEndModal();
+            clearInterval(timerInterval);
+            if (currentAudio) {
+                currentAudio.pause();
+                currentAudio.currentTime = 0;
+            }
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+            }
+            isEarlyEnded = true;
+            showResults(true);
+        }
+
+        // --- TTS with Smart Fallback ---
+        function speak(text, speed = 1.0) {
+           if (currentAudio) {
+               currentAudio.pause();
+               currentAudio.currentTime = 0;
+           }
+           const encodedText = encodeURIComponent(text);
+           const randomQuery = `&tk=${Math.floor(Math.random() * 1000000)}`;
+           const url = `https://translate.google.com/translate_tts?ie=UTF-8&client=gtx&q=${encodedText}&tl=en${randomQuery}`;
+           
+           currentAudio = new Audio(url);
+           currentAudio.playbackRate = speed;
+           
+           const playPromise = currentAudio.play();
+           
+           if (playPromise !== undefined) {
+               playPromise.catch(e => {
+                   console.log("Google TTS failed, using fallback.");
+                   fallbackSpeak(text);
+               });
+           }
+        }
+
+        function fallbackSpeak(text) {
+           if ('speechSynthesis' in window) {
+               window.speechSynthesis.cancel();
+               const utterance = new SpeechSynthesisUtterance(text);
+               utterance.lang = 'en-US'; 
+               const googleVoice = voices.find(v => v.name.includes('Google') && v.lang.includes('en'));
+               if (googleVoice) utterance.voice = googleVoice;
+               window.speechSynthesis.speak(utterance);
+           }
+        }
+
+        // --- Keyboard Shortcuts ---
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                if (document.getElementById('modal-overlay').classList.contains('open')) closeModal();
+            } else if (e.key === 'Escape') {
+                closeSettingsModal();
+                closeEarlyEndModal();
+                closeHomeModal();
+                if (document.getElementById('modal-overlay').classList.contains('open')) closeModal();
+            }
+        });
+
+        function confirmGoHome() {
+            if(document.getElementById('screen-upload').classList.contains('active')) return;
+            document.getElementById('home-confirm-modal').classList.add('open');
+        }
+
+        function closeHomeModal() {
+            document.getElementById('home-confirm-modal').classList.remove('open');
+        }
+
+        function goHome() {
+            closeHomeModal();
+            resetTimer();
+            isEarlyEnded = false;
+            initialGreenCount = 0;
+            totalRounds = getEffectiveTotalRounds();
+            showScreen('screen-upload');
+            setProgressState('setup');
+            updateRoundLimitUI();
+        }
+
+        function showCurrentHelp() {
+            const activeScreen = document.querySelector('.screen.active');
+            if (activeScreen) {
+                document.getElementById('modal-body').innerText = getHelpText(activeScreen.id);
+                document.getElementById('modal-body').style.display = 'block';
+                showSimpleModal('ℹ️ ' + t('Intel', '說明書', 'ヘルプ'));
+            }
+        }
+
+        function goBack() {
+            if(document.getElementById('screen-judge-standby').classList.contains('active')) {
+                clearInterval(timerInterval);
+                showScreen('screen-green-card');
+                setProgressState('brainstorming');
+                resetTimerWithVal(120);
+            }
+            else if(document.getElementById('screen-select-cards').classList.contains('active')) {
+                if (currentSelectingGroup > 1) {
+                    currentSelectingGroup--;
+                    startCardSelection(currentSelectingGroup);
+                } else {
+                    clearInterval(timerInterval);
+                    showScreen('screen-judge-standby');
+                    setProgressState('standby');
+                    renderJudgeStandbyScores();
+                    updateStandbyCountdownBanner();
+                }
+            }
+            else if(document.getElementById('screen-pitch').classList.contains('active')) {
+                if (currentPitchGroup > 0) {
+                    currentPitchGroup--;
+                    if (currentPitchGroup === 0) {
+                        resetTimer();
+                        renderPitchCards(-1);
+                        renderPitchScaffolds(0);
+                        updatePitchButton();
+                    } else {
+                        renderPitchCards(currentPitchGroup);
+                        renderPitchScaffolds(currentPitchGroup);
+                        resetTimerWithVal(30);
+                        updatePitchButton();
+                    }
+                } else {
+                    currentSelectingGroup = totalGroups;
+                    startCardSelection(totalGroups);
+                }
+            }
+            else if(document.getElementById('screen-voting').classList.contains('active')) {
+                const voteWeight = isDoublePoints ? 2 : 1;
+                if (tempVotesCount > 0) {
+                     votedGroupsInThisTurn.forEach(g => {
+                         globalScores[g] -= voteWeight;
+                         roundScores[g] -= voteWeight;
+                     });
+                     tempVotesCount = 0;
+                     votedGroupsInThisTurn = [];
+                     renderVotingCards();
+                } else if (currentVotingGroup > 1) {
+                    currentVotingGroup--;
+                    if(votingHistory[currentVotingGroup]) {
+                        votingHistory[currentVotingGroup].forEach(g => {
+                            globalScores[g] -= voteWeight;
+                            roundScores[g] -= voteWeight;
+                        });
+                    }
+                    setupVotingRound();
+                } else {
+                    goToStep3(); 
+                    currentPitchGroup = totalGroups;
+                    renderPitchCards(totalGroups);
+                    renderPitchScaffolds(totalGroups);
+                    updatePitchButton();
+                }
+            }
+            else if(document.getElementById('screen-result').classList.contains('active')) {
+                 if (isEarlyEnded) return;
+                 const voteWeight = isDoublePoints ? 2 : 1;
+                 for(let j=1; j<=totalGroups; j++) {
+                     if(votingHistory[j]) votingHistory[j].forEach(g => {
+                         globalScores[g] -= voteWeight;
+                         roundScores[g] -= voteWeight;
+                     });
+                 }
+                 currentVotingGroup = 1;
+                 setupVotingRound();
+            }
+        }
+
+        function downloadTemplate() {
+            const content = "Type (Red/Green),Word,Chinese (optional),Japanese (optional)\nGreen,Complex,複雜的,複雑な\nGreen,Useful,實用的,実用的な\nRed,Quantum Physics,量子力學,量子物理学\nRed,A Swiss Knife,瑞士刀,スイスアーミーナイフ";
+            const blob = new Blob(["\ufeff" + content], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement("a");
+            link.href = URL.createObjectURL(blob);
+            link.download = "Logic_Brawl_Template.csv";
+            link.click();
+        }
+
+        function processFile() {
+            const fileInput = document.getElementById('csv-file');
+            const groupSelect = document.getElementById('group-count');
+            totalGroups = parseInt(groupSelect.value);
+            if (!fileInput.files.length) {
+                showSimpleModal(t("Please select a CSV file!", "請選擇 CSV 檔案！", "CSVファイルを選択してください！"));
+                return;
+            }
+            const file = fileInput.files[0];
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const text = e.target.result;
+                parseCSV(text);
+                if (greenCards.length > 0 && redCards.length > 0) {
+                    currentRound = 1;
+                    initialGreenCount = greenCards.length;
+                    totalRounds = getEffectiveTotalRounds();
+                    isEarlyEnded = false;
+                    groupUsedCards = {};
+                    for(let i=1; i<=totalGroups; i++) groupUsedCards[i] = new Set();
+                    updateRoundLimitUI();
+                    showScreen('screen-green-card');
+                    nextGreenCard();
+                } else {
+                    showSimpleModal(t("Invalid file!", "檔案格式錯誤！", "ファイル形式が正しくありません！"));
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function printRedCards() {
+            const fileInput = document.getElementById('csv-file');
+            if (!fileInput.files.length) {
+                showSimpleModal(t("Please select a CSV file!", "請選擇 CSV 檔案！", "CSVファイルを選択してください！"));
+                return;
+            }
+            const file = fileInput.files[0];
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const text = e.target.result;
+                const cards = parseCSVForPrint(text);
+                if (cards.length > 0) {
+                    generatePrintView(cards);
+                    window.print();
+                } else {
+                    showSimpleModal(t("No red cards found!", "找不到紅卡！", "赤カードが見つかりません！"));
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function parseCSVForPrint(text) {
+            const lines = text.split(/\r?\n/);
+            const printCards = [];
+            lines.forEach((line, index) => {
+                if (index === 0 || !line.trim()) return;
+                const parts = line.split(',');
+                if (parts.length >= 2) {
+                    const typeRaw = parts[0].trim().toLowerCase();
+                    const eng = (parts[1] || '').trim();
+                    const chi = (parts[2] || '').trim();
+                    const jpn = (parts[3] || '').trim();
+                    if (typeRaw.includes('red') && eng) {
+                        printCards.push({ eng, chi, jpn });
+                    }
+                }
+            });
+            return printCards;
+        }
+
+        function generatePrintView(cards) {
+            let html = '';
+            cards.forEach((card, idx) => {
+                const numStr = '#' + String(idx + 1).padStart(2, '0');
+                const subText = formatCardSub(card);
+                html += `<div class="print-card"><span class="print-card-num">${numStr}</span><h3>${card.eng}</h3>${subText ? `<p>${subText}</p>` : ''}</div>`;
+            });
+
+            const pitchBoxHtml = `
+                <div class="print-pitch-col">
+                    <p class="print-pitch-line">• We think <strong>[Red Card]</strong> is <strong>[Green Card]</strong> because...</p>
+                    <p class="print-pitch-line">• Nothing is more <strong>[Green Card]</strong> than <strong>[Red Card]</strong>! Just think about it...</p>
+                </div>
+                <div class="print-pitch-arrow">➜</div>
+                <div class="print-pitch-col">
+                    <p class="print-pitch-line">• For example, if you have <strong>[Red Card]</strong>, you will...</p>
+                    <p class="print-pitch-line">• Imagine a situation where <strong>[Red Card]</strong> happens—everyone would...</p>
+                </div>
+                <div class="print-pitch-arrow">➜</div>
+                <div class="print-pitch-col">
+                    <p class="print-pitch-line">• That's why <strong>[Red Card]</strong> is the best match. Please vote for Team <strong>[___]</strong>!</p>
+                    <p class="print-pitch-line">• Clearly, <strong>[Red Card]</strong> wins hands down. Don't hesitate—vote for Team <strong>[___]</strong>!</p>
+                </div>
+            `;
+
+            const topHeader = document.getElementById('print-header-top');
+            const bottomHeader = document.getElementById('print-header-bottom');
+            const topContent = document.getElementById('print-content-top');
+            const bottomContent = document.getElementById('print-content-bottom');
+            const topPitch = document.getElementById('print-pitch-top');
+            const bottomPitch = document.getElementById('print-pitch-bottom');
+
+            const printHeaderHtml = `<h1>Apples to Apples</h1><h2>Red Cards</h2><p>Pick the one that matches the Green Card best, or makes the funniest connection!</p>`;
+            if (cards.length > 25) {
+                document.body.classList.add('single-mode');
+                topHeader.innerHTML = printHeaderHtml;
+                topContent.innerHTML = html;
+                topPitch.innerHTML = pitchBoxHtml;
+                bottomHeader.innerHTML = '';
+                bottomContent.innerHTML = ''; 
+                bottomPitch.innerHTML = '';
+            } else {
+                document.body.classList.remove('single-mode');
+                topHeader.innerHTML = printHeaderHtml;
+                bottomHeader.innerHTML = printHeaderHtml;
+                topContent.innerHTML = html;
+                topPitch.innerHTML = pitchBoxHtml;
+                bottomContent.innerHTML = html; 
+                bottomPitch.innerHTML = pitchBoxHtml;
+            }
+        }
+
+        function parseCSV(text) {
+            const lines = text.split(/\r?\n/);
+            greenCards = [];
+            redCards = [];
+            globalScores = {};
+            for(let i=1; i<=totalGroups; i++) globalScores[i] = 0;
+            lines.forEach((line, index) => {
+                if (index === 0 || !line.trim()) return; 
+                const parts = line.split(',');
+                if (parts.length >= 2) {
+                    const typeRaw = parts[0].trim().toLowerCase();
+                    const eng = (parts[1] || '').trim();
+                    const chi = (parts[2] || '').trim();
+                    const jpn = (parts[3] || '').trim();
+                    if (!eng) return;
+                    if (typeRaw.includes('green')) greenCards.push({ eng, chi, jpn });
+                    if (typeRaw.includes('red')) redCards.push({ eng, chi, jpn });
+                }
+            });
+        }
+
+        function showScreen(id) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            updateEarlyEndVisibility();
+        }
+
+        function getDynamicGridCols(count) {
+            if (count <= 6) return count;
+            if (count <= 8) return 4;
+            if (count <= 10) return 5;
+            return 6;
+        }
+
+        function updateMiniGreenBanners() {
+            const doublePill = isDoublePoints ? `<span class="double-points-badge compact">🔥 DOUBLE POINTS ×2</span>` : '';
+            const subText = formatCardSub(currentGreenCard);
+            const html = `
+                <span class="mini-green-tag">GREEN CARD</span>
+                <span class="mini-green-eng">${currentGreenCard.eng}</span>
+                ${subText ? `<span class="mini-green-chi">${subText}</span>` : ''}
+                ${doublePill}
+            `;
+            ['mini-green-select', 'mini-green-pitch', 'mini-green-voting'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.innerHTML = html;
+            });
+        }
+
+        function nextGreenCard() {
+            totalRounds = getEffectiveTotalRounds();
+            if (greenCards.length === 0 || (totalRounds > 0 && currentRound > totalRounds)) {
+                showResults(true);
+                return;
+            }
+            isDoublePoints = computeIsDoublePoints(currentRound, totalRounds);
+            roundScores = {};
+            for (let i = 1; i <= totalGroups; i++) roundScores[i] = 0;
+
+            setProgressState('brainstorming');
+            document.getElementById('green-round-heading').innerText = formatRoundLabel();
+            document.getElementById('green-double-badge').style.display = isDoublePoints ? 'inline-flex' : 'none';
+            
+            const rnd = Math.floor(Math.random() * greenCards.length);
+            const card = greenCards[rnd];
+            greenCards.splice(rnd, 1);
+            currentGreenCard = card;
+            document.getElementById('green-eng').innerText = card.eng;
+            const subText = formatCardSub(card);
+            document.getElementById('green-chi').innerText = subText;
+            document.getElementById('green-chi').style.display = subText ? 'block' : 'none';
+            updateMiniGreenBanners();
+            playedCards = {};
+
+            // Every round automatically counts down 120s
+            resetTimerWithVal(120);
+            speak("Round " + currentRound + (isDoublePoints ? ". Double points round! " : ". ") + "Step One: Team Brainstorming. Begin!");
+        }
+
+        // --- Judge Standby: Auto 10s Countdown, Scoreboard & Late Penalty ---
+        function finishGreenCard() {
+            showScreen('screen-judge-standby');
+            setProgressState('standby');
+            standbyPenalizedGroups = new Set();
+            standbyTimeUp = false;
+            renderJudgeStandbyScores();
+            resetTimerWithVal(10);
+            updateStandbyCountdownBanner();
+            speak("Will the judges please take the stage!");
+        }
+
+        function updateStandbyCountdownBanner() {
+            const banner = document.getElementById('standby-countdown-banner');
+            if (!banner) return;
+            if (standbyTimeUp || currentTime <= 0) {
+                banner.classList.add('time-up');
+                banner.innerText = '⏰ ' + t(
+                    "Time's Up! Check late teams (-1)",
+                    "時間到！請勾選未上台組別（自動扣 1 分）",
+                    "時間切れ！遅れたチームをチェック（-1点）"
+                );
+            } else {
+                banner.classList.remove('time-up');
+                banner.innerText = '⏱️ ' + t(
+                    `${currentTime}s Countdown`,
+                    `倒數 ${currentTime} 秒`,
+                    `残り ${currentTime} 秒`
+                );
+            }
+        }
+
+        function renderJudgeStandbyScores() {
+            const container = document.getElementById('standby-scoreboard');
+            if (!container) return;
+            container.innerHTML = '';
+
+            for (let i = 1; i <= totalGroups; i++) {
+                const isPenalized = standbyPenalizedGroups.has(i);
+                const card = document.createElement('div');
+                card.className = 'standby-team-card';
+                if (standbyTimeUp) card.classList.add('clickable');
+                if (isPenalized) card.classList.add('penalized');
+
+                if (isPenalized) {
+                    const badge = document.createElement('div');
+                    badge.className = 'standby-penalty-badge';
+                    badge.innerText = '-1';
+                    card.appendChild(badge);
+                }
+
+                const nameEl = document.createElement('div');
+                nameEl.className = 'standby-team-name';
+                nameEl.innerText = t(`Team ${i}`, `第 ${i} 組`, `チーム ${i}`);
+                card.appendChild(nameEl);
+
+                const scoreEl = document.createElement('div');
+                scoreEl.className = 'standby-team-score';
+                scoreEl.innerText = `${globalScores[i]} pts`;
+                card.appendChild(scoreEl);
+
+                if (standbyTimeUp) {
+                    const checkRow = document.createElement('label');
+                    checkRow.className = 'standby-checkbox-row';
+                    checkRow.onclick = (e) => e.stopPropagation();
+
+                    const checkbox = document.createElement('input');
+                    checkbox.type = 'checkbox';
+                    checkbox.checked = isPenalized;
+                    checkbox.onchange = () => toggleLatePenalty(i);
+
+                    const labelText = document.createElement('span');
+                    labelText.innerText = t('Late (-1)', '未上台 (-1分)', '遅刻 (-1点)');
+
+                    checkRow.appendChild(checkbox);
+                    checkRow.appendChild(labelText);
+                    card.appendChild(checkRow);
+
+                    card.onclick = () => toggleLatePenalty(i);
+                }
+
+                container.appendChild(card);
+            }
+        }
+
+        function toggleLatePenalty(groupNum) {
+            if (!standbyTimeUp) return;
+            if (standbyPenalizedGroups.has(groupNum)) {
+                standbyPenalizedGroups.delete(groupNum);
+                globalScores[groupNum]++;
+                playTone(600, 'sine', 0.1);
+            } else {
+                standbyPenalizedGroups.add(groupNum);
+                globalScores[groupNum]--;
+                playTone(280, 'sawtooth', 0.12);
+            }
+            renderJudgeStandbyScores();
+        }
+
+        function goToSelectCards() {
+            clearInterval(timerInterval);
+            setProgressState('select');
+            document.getElementById('timer-setting').value = 10;
+            resetTimer();
+            startCardSelection(1);
+        }
+
+        function startCardSelection(groupNum) {
+            currentSelectingGroup = groupNum;
+            showScreen('screen-select-cards');
+            document.getElementById('selection-instruction').innerText = t(
+                `Team ${groupNum}, make your move!`,
+                `第 ${groupNum} 組，就決定是你了！`,
+                `チーム ${groupNum}、カードを選べ！`
+            );
+            renderRedCardPool();
+            speak("Team " + groupNum + ", make your move.");
+        }
+
+        function renderRedCardPool() {
+            const pool = document.getElementById('red-card-pool');
+            pool.innerHTML = '';
+            redCards.forEach((card, index) => {
+                const div = document.createElement('div');
+                div.className = 'card';
+                const numStr = '#' + String(index + 1).padStart(2, '0');
+                const subText = formatCardSub(card);
+                let isUsedByCurrentGroup = false;
+                if (groupUsedCards[currentSelectingGroup] && groupUsedCards[currentSelectingGroup].has(index)) {
+                    isUsedByCurrentGroup = true;
+                }
+                if (isUsedByCurrentGroup) {
+                    div.classList.add('used');
+                    div.innerHTML = `<span class="card-num-badge">${numStr}</span><h3>${card.eng}</h3>${subText ? `<p>${subText}</p>` : ''}<div class="cross-overlay">❌</div>`;
+                    div.onclick = null; 
+                } else {
+                    div.innerHTML = `<span class="card-num-badge">${numStr}</span><h3>${card.eng}</h3>${subText ? `<p>${subText}</p>` : ''}`;
+                    div.onclick = () => selectCardForGroup(index);
+                }
+                pool.appendChild(div);
+            });
+        }
+
+        function selectCardForGroup(cardIndex) {
+            if (groupUsedCards[currentSelectingGroup] && groupUsedCards[currentSelectingGroup].has(cardIndex)) return;
+            playedCards[currentSelectingGroup] = redCards[cardIndex];
+            if (currentSelectingGroup < totalGroups) {
+                currentSelectingGroup++;
+                startCardSelection(currentSelectingGroup);
+                document.getElementById('timer-setting').value = 10;
+                resetTimer();
+            } else {
+                goToStep3();
+                speak("Step Three: Pitch Time!");
+            }
+        }
+
+        function goToStep3() {
+            showScreen('screen-pitch');
+            setProgressState('pitch');
+            currentPitchGroup = 0;
+            resetTimer(); 
+            renderPitchCards(-1); 
+            renderPitchScaffolds(0);
+            updatePitchButton();
+        }
+
+        function renderPitchCards(activeGroup) {
+            const container = document.getElementById('pitch-container');
+            container.style.setProperty('--grid-cols', getDynamicGridCols(totalGroups));
+            container.innerHTML = '';
+            for (let i = 1; i <= totalGroups; i++) {
+                const card = playedCards[i];
+                if (!card) continue;
+                const wrapper = document.createElement('div');
+                let className = 'played-card-wrapper';
+                if (activeGroup !== -1) {
+                    if (i === activeGroup) className += ' speaking';
+                    else className += ' dimmed';
+                }
+                wrapper.className = className;
+                const subText = formatCardSub(card);
+                wrapper.innerHTML = `<div class="group-label">Team ${i}</div><div class="card"><h3>${card.eng}</h3>${subText ? `<p>${subText}</p>` : ''}</div>`;
+                container.appendChild(wrapper);
+            }
+        }
+
+        function renderPitchScaffolds(activeGroup) {
+            const container = document.getElementById('pitch-scaffolds');
+            if (!container) return;
+            const redText = (activeGroup > 0 && playedCards[activeGroup]) ? playedCards[activeGroup].eng : '[Red Card]';
+            const greenText = currentGreenCard.eng || '[Green Card]';
+            const teamText = (activeGroup > 0) ? activeGroup : '#';
+
+            const r = `<span class="hl-red">${redText}</span>`;
+            const g = `<span class="hl-green">${greenText}</span>`;
+            const tSpan = `<span class="hl-team">Team ${teamText}</span>`;
+
+            container.innerHTML = `
+                <div class="scaffold-col">
+                    <div class="scaffold-item">We think ${r} is ${g} because...</div>
+                    <div class="scaffold-item">Nothing is more ${g} than ${r}! Just think about it...</div>
+                </div>
+                <div class="scaffold-arrow">➜</div>
+                <div class="scaffold-col">
+                    <div class="scaffold-item">For example, if you have ${r}, you will...</div>
+                    <div class="scaffold-item">Imagine a situation where ${r} happens—everyone would...</div>
+                </div>
+                <div class="scaffold-arrow">➜</div>
+                <div class="scaffold-col">
+                    <div class="scaffold-item">That's why ${r} is the best match. Please vote for ${tSpan}!</div>
+                    <div class="scaffold-item">Clearly, ${r} wins hands down. Don't hesitate—vote for ${tSpan}!</div>
+                </div>
+            `;
+        }
+
+        function updatePitchButton() {
+            const btn = document.getElementById('pitch-action-btn');
+            const title = document.getElementById('pitch-title');
+            const instruct = document.getElementById('pitch-instruction');
+            if (currentPitchGroup === 0) {
+                btn.innerText = t("Start Team 1 Judge Pitch (30s)", "第 1 組大法官開始拉票", "チーム1 プレゼン開始 (30秒)");
+                btn.className = "btn";
+                instruct.innerText = t(
+                    "On-stage Judges, get ready to pitch for 30s!",
+                    "台上大法官準備好進行 30 秒拉票！",
+                    "ステージ上のジャッジは30秒プレゼンの準備を！"
+                );
+                title.innerText = t("Step 3: Judge Pitch Time", "大法官拉票時間", "ステップ3：プレゼンタイム");
+            } else if (currentPitchGroup <= totalGroups) {
+                title.innerText = t(
+                    `Step 3: Team ${currentPitchGroup} Judge is Pitching`,
+                    `第 ${currentPitchGroup} 組大法官拉票中`,
+                    `ステップ3：チーム ${currentPitchGroup} プレゼン中`
+                );
+                instruct.innerText = t(
+                    "Use the sentence frames below to convince the room!",
+                    "可直接套用下方句型說服全場！",
+                    "下の例文を使って会場を説得しよう！"
+                );
+                if (currentPitchGroup === totalGroups) {
+                     btn.innerText = t("All Pitches Done -> Start Voting", "拉票結束 -> 開始審判", "プレゼン終了 -> 投票へ");
+                     btn.className = "btn btn-green";
+                } else {
+                     btn.innerText = t(
+                         `Next Up: Team ${currentPitchGroup + 1} Judge (30s)`,
+                         `換下一組大法官`,
+                         `次はチーム ${currentPitchGroup + 1} (30秒)`
+                     );
+                     btn.className = "btn";
+                }
+            }
+        }
+
+        function nextPitchGroup() {
+            if (currentPitchGroup === totalGroups) {
+                startVoting();
+                return;
+            }
+            currentPitchGroup++;
+            renderPitchCards(currentPitchGroup);
+            renderPitchScaffolds(currentPitchGroup);
+            resetTimerWithVal(30);
+            updatePitchButton();
+            speak("Team " + currentPitchGroup + " judge, start your pitch!");
+        }
+
+        function startVoting() {
+            currentVotingGroup = 1;
+            votingHistory = {}; 
+            setupVotingRound();
+        }
+
+        function setupVotingRound() {
+            showScreen('screen-voting');
+            setProgressState('voting');
+            document.getElementById('voting-instruction').innerText = t(
+                `Judge from Team ${currentVotingGroup}, cast votes!`,
+                `第 ${currentVotingGroup} 組大法官，請給分！`,
+                `チーム ${currentVotingGroup} のジャッジ、投票してください！`
+            );
+            document.getElementById('voting-double-badge').style.display = isDoublePoints ? 'inline-flex' : 'none';
+            tempVotesCount = 0;
+            votedGroupsInThisTurn = []; 
+            renderVotingCards();
+            speak("Judge from Team " + currentVotingGroup + ", please vote.");
+        }
+
+        function renderVotingCards() {
+            const container = document.getElementById('voting-container');
+            container.style.setProperty('--grid-cols', getDynamicGridCols(totalGroups));
+            container.innerHTML = '';
+            for (let i = 1; i <= totalGroups; i++) {
+                const card = playedCards[i];
+                if (!card) continue;
+                const wrapper = document.createElement('div');
+                wrapper.className = 'played-card-wrapper';
+                const cardDiv = document.createElement('div');
+                cardDiv.className = 'card';
+                const subText = formatCardSub(card);
+                cardDiv.innerHTML = `<h3>${card.eng}</h3>${subText ? `<p>${subText}</p>` : ''}`;
+                if(votedGroupsInThisTurn.includes(i)) {
+                    const idx = votedGroupsInThisTurn.indexOf(i);
+                    const mark = document.createElement('div');
+                    mark.className = idx === 0 ? 'voted-mark vote-1' : 'voted-mark';
+                    mark.innerText = idx + 1;
+                    cardDiv.appendChild(mark); 
+                }
+                cardDiv.onclick = (e) => castVote(i, e.currentTarget);
+                wrapper.appendChild(document.createElement('div')).className = 'group-label';
+                wrapper.lastChild.innerText = `Team ${i}`;
+                wrapper.appendChild(cardDiv);
+                container.appendChild(wrapper);
+            }
+        }
+
+        function castVote(targetGroup, cardElement) {
+            if (tempVotesCount >= 2) return; 
+            if (votedGroupsInThisTurn.includes(targetGroup)) {
+                showSimpleModal('⚠️ ' + t(
+                    "You cannot vote for the same team twice!",
+                    "不能重複投同一組啦！",
+                    "同じチームに2回投票はできません！"
+                ));
+                return;
+            }
+            const voteWeight = isDoublePoints ? 2 : 1;
+            const mark = document.createElement('div');
+            mark.className = tempVotesCount === 0 ? 'voted-mark vote-1' : 'voted-mark';
+            mark.innerText = tempVotesCount === 0 ? '1' : '2';
+            cardElement.appendChild(mark);
+            globalScores[targetGroup] += voteWeight; 
+            roundScores[targetGroup] = (roundScores[targetGroup] || 0) + voteWeight;
+            votedGroupsInThisTurn.push(targetGroup);
+            tempVotesCount++;
+            playTone(800, 'triangle', 0.1); 
+            if (tempVotesCount === 2) {
+                votingHistory[currentVotingGroup] = [...votedGroupsInThisTurn];
+                setTimeout(() => {
+                    if (currentVotingGroup < totalGroups) {
+                        currentVotingGroup++;
+                        setupVotingRound();
+                    } else {
+                        showSimpleModal(t("All votes cast!", "投票結束！", "投票完了！"), () => {
+                            showResults(false);
+                        });
+                    }
+                }, 400);
+            }
+        }
+
+        function updateResultScreenTexts() {
+            const isGameOver = isCurrentGameFinished();
+            const title = document.getElementById('result-title');
+            title.innerText = isGameOver
+                ? '🎉 ' + t("Game Over! Final Results", "最終積分榜", "ゲーム終了！最終結果")
+                : t("Current Standings", "現在誰最狂", "現在の順位");
+
+            document.getElementById('result-double-badge').style.display = (!isEarlyEnded && isDoublePoints) ? 'inline-flex' : 'none';
+
+            const mvpBanner = document.getElementById('result-mvp-banner');
+            if (isGameOver) {
+                let maxTotal = -Infinity;
+                for (let i = 1; i <= totalGroups; i++) {
+                    if ((globalScores[i] || 0) > maxTotal) maxTotal = globalScores[i] || 0;
+                }
+                const champions = [];
+                for (let i = 1; i <= totalGroups; i++) {
+                    if ((globalScores[i] || 0) === maxTotal) champions.push(`Team ${i}`);
+                }
+                if (champions.length > 0 && maxTotal > -Infinity) {
+                    mvpBanner.innerText = '🏆 ' + t('Final Champion', '最終冠軍', '最終チャンピオン') + `: ${champions.join(' & ')} (${maxTotal} pts)`;
+                    mvpBanner.style.display = 'inline-block';
+                } else {
+                    mvpBanner.style.display = 'none';
+                }
+            } else {
+                let maxRoundScore = 0;
+                for (let i = 1; i <= totalGroups; i++) {
+                    if ((roundScores[i] || 0) > maxRoundScore) maxRoundScore = roundScores[i];
+                }
+                if (maxRoundScore > 0) {
+                    const mvpTeams = [];
+                    for (let i = 1; i <= totalGroups; i++) {
+                        if ((roundScores[i] || 0) === maxRoundScore) mvpTeams.push(`Team ${i}`);
+                    }
+                    mvpBanner.innerText = '👑 ' + t('Round MVP', '本回合 MVP', 'ラウンドMVP') + `: ${mvpTeams.join(' & ')} (+${maxRoundScore})`;
+                    mvpBanner.style.display = 'inline-block';
+                } else {
+                    mvpBanner.style.display = 'none';
+                }
+            }
+
+            const btn = document.getElementById('next-round-btn');
+            if (isGameOver) {
+                btn.innerText = '🔄 ' + t("Restart Game", "洗牌重來", "もう一度遊ぶ");
+                btn.classList.remove('btn-green');
+                btn.style.background = '#333';
+                btn.style.color = '#fff';
+                btn.onclick = () => location.reload();
+            } else {
+                btn.innerText = t("Next Round!", "繼續廝殺！", "次のラウンドへ！");
+                btn.classList.add('btn-green');
+                btn.style.background = '';
+                btn.style.color = '';
+                btn.onclick = nextRound;
+            }
+        }
+
+        function showResults(forceGameOver = false) {
+            if (forceGameOver) isEarlyEnded = true;
+            const isGameOver = isCurrentGameFinished();
+            showScreen('screen-result');
+            setProgressState(isGameOver ? 'final' : 'result');
+            updateResultScreenTexts();
+            updateEarlyEndVisibility();
+
+            if (isGameOver) {
+                speak("Game over! Let's check the final scores.");
+            } else {
+                speak("Check out the current standings!");
+            }
+
+            const container = document.getElementById('result-chart');
+            container.innerHTML = '';
+            let maxScore = -Infinity;
+            for(let i=1; i<=totalGroups; i++) {
+                if (globalScores[i] > maxScore) maxScore = globalScores[i];
+            }
+            const scaleMax = maxScore > 0 ? maxScore : 1;
+
+            for(let i=1; i<=totalGroups; i++) {
+                const groupDiv = document.createElement('div');
+                groupDiv.className = 'bar-group';
+
+                if (!isEarlyEnded && (roundScores[i] || 0) > 0) {
+                    const gainBadge = document.createElement('div');
+                    gainBadge.className = 'round-gain-badge';
+                    gainBadge.innerText = `+${roundScores[i]}`;
+                    groupDiv.appendChild(gainBadge);
+                }
+
+                const score = globalScores[i];
+                const rawHeight = score > 0 ? (score / scaleMax) * 76 : 0;
+                const heightPercent = Math.max(10, rawHeight);
+                const bar = document.createElement('div');
+                bar.className = 'bar';
+                if (score < 0) {
+                    bar.classList.add('negative-bar');
+                } else if (score === maxScore && maxScore > 0) {
+                    bar.classList.add('leader-bar');
+                }
+                setTimeout(() => { bar.style.height = heightPercent + '%'; }, i * 100);
+                bar.innerText = score; 
+
+                const label = document.createElement('div');
+                label.className = 'bar-label';
+                label.innerText = `G${i}`;
+                groupDiv.appendChild(bar);
+                groupDiv.appendChild(label);
+                container.appendChild(groupDiv);
+            }
+        }
+
+        function nextRound() {
+            for (let i = 1; i <= totalGroups; i++) {
+                if (playedCards[i]) {
+                    const cardIndex = redCards.indexOf(playedCards[i]);
+                    if (cardIndex !== -1) {
+                        if (!groupUsedCards[i]) groupUsedCards[i] = new Set();
+                        groupUsedCards[i].add(cardIndex);
+                    }
+                }
+            }
+            currentRound++;
+            showScreen('screen-green-card');
+            nextGreenCard();
+        }
+
+        // --- Helper: Modal ---
+        let simpleCallback = null;
+        function showSimpleModal(msg, callback = null) {
+            document.getElementById('modal-msg').innerText = msg;
+            if(!document.getElementById('modal-body').innerText) {
+                document.getElementById('modal-body').style.display = 'none';
+            }
+            document.getElementById('modal-overlay').classList.add('open');
+            simpleCallback = callback;
+        }
+        function closeModal() {
+            document.getElementById('modal-overlay').classList.remove('open');
+            document.getElementById('modal-body').innerText = '';
+            document.getElementById('modal-body').style.display = 'none';
+            if (simpleCallback) {
+                const cb = simpleCallback;
+                simpleCallback = null;
+                cb();
+            }
+        }
+
+        // --- Helper: Timer & Audio ---
+        let timerInterval = null;
+        let totalTime = 120;
+        let currentTime = 120;
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        function formatTime(seconds) {
+            const m = Math.floor(seconds / 60).toString().padStart(2, '0');
+            const s = (seconds % 60).toString().padStart(2, '0');
+            return `${m}:${s}`;
+        }
+
+        function updateTimerDisplay() {
+            const display = document.getElementById('digital-timer');
+            const progressFill = document.getElementById('timer-progress-fill');
+            display.innerText = formatTime(currentTime);
+
+            const isUrgent = (currentTime <= 5 && currentTime > 0);
+            if (isUrgent) {
+                display.classList.add('urgent');
+            } else {
+                display.classList.remove('urgent');
+                display.style.color = (currentTime <= 10) ? '#ff7675' : '#ffffff';
+            }
+
+            if (progressFill) {
+                const pct = totalTime > 0 ? Math.max(0, Math.min(100, (currentTime / totalTime) * 100)) : 0;
+                progressFill.style.width = pct + '%';
+                if (isUrgent) {
+                    progressFill.classList.add('urgent');
+                } else {
+                    progressFill.classList.remove('urgent');
+                }
+            }
+        }
+
+        function resetTimerWithVal(seconds) {
+            document.getElementById('timer-setting').value = seconds;
+            resetTimer();
+            startTimer();
+        }
+
+        function startTimer() {
+            clearInterval(timerInterval);
+            const inputVal = parseInt(document.getElementById('timer-setting').value);
+            totalTime = inputVal > 0 ? inputVal : 120;
+            currentTime = totalTime;
+            updateTimerDisplay();
+            const isSelectScreen = document.getElementById('screen-select-cards').classList.contains('active');
+            const isStandbyScreen = document.getElementById('screen-judge-standby').classList.contains('active');
+            if (isStandbyScreen) {
+                standbyTimeUp = false;
+                updateStandbyCountdownBanner();
+                renderJudgeStandbyScores();
+            }
+            timerInterval = setInterval(() => {
+                currentTime--;
+                updateTimerDisplay();
+                if (document.getElementById('screen-judge-standby').classList.contains('active')) {
+                    updateStandbyCountdownBanner();
+                }
+                if (isSelectScreen) {
+                    playTick(1200); 
+                } else if (currentTime <= 10 && currentTime > 0) {
+                    playTick(800);
+                }
+                if (currentTime <= 0) {
+                    clearInterval(timerInterval);
+                    playCuteAlarm(); 
+                    speak("Time is up!");
+                    if (document.getElementById('screen-judge-standby').classList.contains('active')) {
+                        standbyTimeUp = true;
+                        updateStandbyCountdownBanner();
+                        renderJudgeStandbyScores();
+                    }
+                }
+            }, 1000);
+        }
+
+        function resetTimer() {
+            clearInterval(timerInterval);
+            const inputVal = parseInt(document.getElementById('timer-setting').value);
+            totalTime = inputVal > 0 ? inputVal : 120;
+            currentTime = totalTime;
+            updateTimerDisplay();
+        }
+
+        function playTone(freq, type, duration) {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + duration);
+        }
+
+        function playTick(freq) {
+             if (audioCtx.state === 'suspended') audioCtx.resume();
+             const osc = audioCtx.createOscillator();
+             const gain = audioCtx.createGain();
+             osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+             gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+             gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.05);
+             osc.connect(gain);
+             gain.connect(audioCtx.destination);
+             osc.start();
+             osc.stop(audioCtx.currentTime + 0.05);
+        }
+
+        function playCuteAlarm() {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const now = audioCtx.currentTime;
+            const notes = [523.25, 659.25, 783.99, 1046.50]; 
+            notes.forEach((freq, index) => {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine'; 
+                osc.frequency.setValueAtTime(freq, now + index * 0.15); 
+                gain.gain.setValueAtTime(0.2, now + index * 0.15);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + index * 0.15 + 0.6); 
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now + index * 0.15);
+                osc.stop(now + index * 0.15 + 0.6);
+            });
+        }
+
+        // Initialize UI language & settings on load
+        applyLanguage();
+    </script>
+</body>
+</html>
