@@ -478,6 +478,46 @@
     color: var(--text);
     line-height: 1.15;
     letter-spacing: 0.04em;
+    display: inline-flex;
+    align-items: flex-end;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 0.16em;
+  }
+  .seat-pos-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: clamp(1.35rem, 3vw, 2.3rem);
+    font-weight: 800;
+    color: #1d4ed8;
+    background: rgba(37, 99, 235, 0.12);
+    border: 2px solid rgba(37, 99, 235, 0.3);
+    border-radius: 14px;
+    padding: 0.12em 0.38em;
+    line-height: 1.15;
+    letter-spacing: 0.04em;
+    margin-bottom: 0.12em;
+    vertical-align: middle;
+  }
+  .display-box.winner-pop .seat-pos-badge {
+    color: #b45309;
+    background: rgba(245, 158, 11, 0.16);
+    border-color: rgba(245, 158, 11, 0.45);
+  }
+  .multi-card .m-name {
+    display: inline-flex;
+    align-items: flex-end;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .multi-card .seat-pos-badge {
+    font-size: 0.95rem;
+    padding: 2px 8px;
+    border-radius: 8px;
+    border-width: 1.5px;
+    margin-bottom: 3px;
   }
   .zhuyin-name {
     display: flex;
@@ -1657,6 +1697,7 @@ let currentGroupId = null;
 let drawCount = 1;
 let drawMode = 'no-repeat'; // 'no-repeat' | 'repeat'
 let isRolling = false;
+let isStopping = false;
 let soundEnabled = true;
 
 // Modal temporary state
@@ -1928,6 +1969,8 @@ function registerCustomGroup(cg) {
   };
 }
 
+const SEAT_POS_MAP = {"206": {"byName": {"薛心棋": "B7", "蔡沛彤": "A6", "詹宜蓁": "B6", "郭昕亞": "C6", "豐妤汧": "D6", "蔡芷妍": "E6", "李沁玹": "F6", "洪綵憶": "A5", "蘇曉靚": "B5", "張馨云": "C5", "詹若妍": "D5", "蔡妤蓁": "E5", "葉芷瑜": "F5", "楊馥榕": "A4", "高琬庭": "B4", "蔡沅潔": "C4", "張丹瑜": "D4", "葉姍紜": "E4", "周芮琳": "F4", "許芳翊": "A3", "李宜蕙": "B3", "陳宥心": "C3", "陳冠妤": "D3", "吳宥蓁": "E3", "王苡庭": "F3", "張采玹": "A2", "陳愷妡": "B2", "鄭琳穎": "C2", "黃盈瑜": "D2", "許宥榆": "E2", "李凱蓁": "F2", "林允岑": "A1", "楊宜蓁": "B1", "陳妍甯": "C1", "梁意炘": "D1", "楊舒印": "E1", "湯雅涵": "F1"}, "byNum": {"18": "B7", "13": "A6", "20": "B6", "4": "C6", "33": "D6", "9": "E6", "36": "F6", "24": "A5", "7": "B5", "14": "C5", "17": "D5", "21": "E5", "19": "F5", "22": "A4", "37": "B4", "12": "C4", "10": "D4", "16": "E4", "2": "F4", "3": "A3", "8": "B3", "26": "C3", "29": "D3", "28": "E3", "27": "F3", "25": "A2", "32": "B2", "30": "C2", "6": "D2", "34": "E2", "23": "F2", "31": "A1", "1": "B1", "11": "C1", "15": "D1", "5": "E1", "35": "F1"}}, "216": {"byName": {"楊依婷": "A7", "蘇思瑄": "B7", "黃昕彤": "C7", "黃巧茵": "D7", "蔡淇安": "E7", "林恩羽": "F7", "李芃翌": "A6", "蔡玓恩": "B6", "張雅涵": "C6", "林怡彤": "D6", "曾意甯": "E6", "陳宥樺": "F6", "郭秦育": "A5", "何湘": "B5", "陳奕潔": "C5", "涂語宸": "D5", "李羿萱": "E5", "李品萱": "F5", "高湘螢": "A4", "吳奕築": "B4", "張菀芸": "C4", "高珮嘉": "D4", "黃玉清": "E4", "楊鈞甯": "F4", "王梓馨": "A3", "魏妤儒": "B3", "楊珽安": "C3", "郭于僑": "D3", "陳佳奈": "E3", "陳毅頴": "F3", "陳綵彤": "A2", "何翊瑄": "B2", "楊景媛": "C2", "王芃蓁": "D2", "張家瑋": "E2", "蔡禕勻": "F2", "林智琁": "C1", "宋萬柔": "D1"}, "byNum": {"33": "A7", "38": "B7", "20": "C7", "7": "D7", "34": "E7", "31": "F7", "13": "A6", "3": "B6", "32": "C6", "23": "D6", "6": "E6", "17": "F6", "16": "A5", "8": "B5", "19": "C5", "1": "D5", "10": "E5", "36": "F5", "29": "A4", "5": "B4", "24": "C4", "2": "D4", "21": "E4", "37": "F4", "35": "A3", "15": "B3", "18": "C3", "4": "D3", "14": "E3", "9": "F3", "25": "A2", "27": "B2", "11": "C2", "26": "D2", "30": "E2", "12": "F2", "28": "C1", "22": "D1"}}, "218": {"byName": {"顏鳳儀": "A6", "劉佳惀": "B6", "李秉蓁": "C6", "黃姮齊": "D6", "曾千瑀": "E6", "符棣涵": "F6", "劉人慈": "A5", "黃靖甯": "B5", "鄭畹琦": "C5", "王弈蘋": "D5", "李欣慈": "F5", "林佑芸": "A4", "宋品萱": "B4", "黃思齊": "D4", "郭穎枝": "E4", "李涔瑀": "A3", "劉貞佑": "B3", "李慕恩": "C3", "蔡宛庭": "D3", "柳語丞": "E3", "陳澕萱": "F3", "賀顯童": "A2", "曾喬韵": "B2", "趙晨雩": "C2", "李圯甄": "D2", "王子庭": "E2", "韋霈瑜": "F2", "李雅恩": "A1", "劉婕安": "C1", "樓以晨": "D1", "林毓媗": "E1", "胡湘翎": "F1"}, "byNum": {"13": "A6", "10": "B6", "28": "C6", "8": "D6", "7": "E6", "29": "F6", "9": "A5", "25": "B5", "33": "C5", "5": "D5", "22": "F5", "2": "A4", "6": "B4", "14": "D4", "20": "E4", "15": "A3", "18": "B3", "12": "C3", "21": "D3", "19": "E3", "30": "F3", "3": "A2", "31": "B2", "32": "C2", "4": "D2", "26": "E2", "23": "F2", "16": "A1", "1": "C1", "11": "D1", "27": "E1", "24": "F1"}}};
+
 function buildBuiltinGroups(raw) {
   ALL_GROUPS = {};
   BUILTIN_BY_CAT = { g1cls: [], g2cls: [], g3cls: [], g1el: [], g3el: [] };
@@ -1939,12 +1982,17 @@ function buildBuiltinGroups(raw) {
     const badge = grade === '1' ? '高一班級' : grade === '2' ? '高二班級' : '高三班級';
     const badgeClass = `tag-${cat}`;
     const id = `cls_${cls}`;
-    const items = raw.classes[cls].map(([seat, name]) => ({
-      id: `${cls}_${seat}_${name}`,
-      name,
-      sub: `${cls} 班 · ${pad2(seat)} 號`,
-      label: `${pad2(seat)} ${name}`
-    }));
+    const seatMap = SEAT_POS_MAP[cls];
+    const items = raw.classes[cls].map(([seat, name]) => {
+      const seatPos = seatMap ? (seatMap.byName[name] || seatMap.byNum[String(Number(seat))] || '') : '';
+      return {
+        id: `${cls}_${seat}_${name}`,
+        name,
+        seatPos,
+        sub: `${cls} 班 · ${pad2(seat)} 號`,
+        label: seatPos ? `${pad2(seat)} ${name} (${seatPos})` : `${pad2(seat)} ${name}`
+      };
+    });
     ALL_GROUPS[id] = { id, category: cat, badge, badgeClass, title: `${cls} 班`, type: 'class', items, origItems: items.slice() };
     BUILTIN_BY_CAT[cat].push(id);
   });
@@ -2177,6 +2225,8 @@ function openPicker(groupId) {
   if (!ALL_GROUPS[groupId]) return;
   currentGroupId = groupId;
   isRolling = false;
+  isStopping = false;
+  updateDrawBtnLabel();
 
   $('homeView').classList.add('hidden');
   $('homeTopActions').classList.add('hidden');
@@ -2412,21 +2462,25 @@ function renderStageItems(items, isFinal) {
   const content = $('displayContent');
   if (items.length === 1) {
     const it = items[0];
+    const posBadge = it.seatPos ? `<span class="seat-pos-badge">${escapeHtml(it.seatPos)}</span>` : '';
     content.innerHTML = `
       <div class="${isFinal ? 'pop-anim' : ''}">
         <div class="single-sub">${escapeHtml(it.sub)}</div>
-        <div class="single-name">${renderNameHtml(it.name)}</div>
+        <div class="single-name">${renderNameHtml(it.name)}${posBadge}</div>
       </div>
     `;
   } else {
     content.innerHTML = `
       <div class="multi-grid ${isFinal ? 'pop-anim' : ''}">
-        ${items.map(it => `
+        ${items.map(it => {
+          const posBadge = it.seatPos ? `<span class="seat-pos-badge">${escapeHtml(it.seatPos)}</span>` : '';
+          return `
           <div class="multi-card">
             <div class="m-sub">${escapeHtml(it.sub)}</div>
-            <div class="m-name">${renderNameHtml(it.name)}</div>
+            <div class="m-name">${renderNameHtml(it.name)}${posBadge}</div>
           </div>
-        `).join('')}
+        `;
+        }).join('')}
       </div>
     `;
   }
@@ -2441,8 +2495,31 @@ function pickRandomDistinct(pool, count) {
   return copy.slice(0, count);
 }
 
+function updateDrawBtnLabel() {
+  const btn = $('drawBtn');
+  if (!btn) return;
+  const en = typeof currentLang !== 'undefined' && currentLang === 'en';
+  if (!isRolling) {
+    btn.textContent = en ? '🎲 Pick Now (Space)' : '🎲 開始抽籤 (Space)';
+    btn.disabled = false;
+  } else if (!isStopping) {
+    btn.textContent = en ? '⏹️ Stop (Space)' : '⏹️ 停止抽籤 (Space)';
+    btn.disabled = false;
+  } else {
+    btn.textContent = en ? '⏳ Slowing down...' : '⏳ 減速揭曉中...';
+    btn.disabled = true;
+  }
+}
+
 function startDraw() {
-  if (isRolling || !currentGroupId) return;
+  if (!currentGroupId) return;
+  if (isRolling) {
+    if (!isStopping) {
+      isStopping = true;
+      updateDrawBtnLabel();
+    }
+    return;
+  }
   const g = ALL_GROUPS[currentGroupId];
   if (!g || g.items.length === 0) {
     showToast('此組別目前沒有名單');
@@ -2458,20 +2535,28 @@ function startDraw() {
   const winners = pickRandomDistinct(pool, actualCount);
 
   isRolling = true;
-  $('drawBtn').disabled = true;
+  isStopping = false;
+  updateDrawBtnLabel();
   prepareReactionSequence();
 
-  // Ease-out rolling animation (~1.4s total), synced 1:1 with reaction expressions
-  const delays = [45, 45, 50, 55, 60, 70, 80, 95, 110, 130, 160, 200, 250];
-  let step = 0;
+  // Continuous fast rolling until user presses Space/button again, then ease-out to stop
+  const fastDelay = 55;
+  const stopDelays = [70, 85, 105, 130, 165, 210, 270];
+  let stopStep = 0;
 
   function tick() {
-    if (step < delays.length) {
+    if (!isStopping) {
       const fake = pickRandomDistinct(pool.length >= actualCount ? pool : g.items, actualCount);
       renderStageItems(fake, false);
       showNextReaction(false);
       playTick();
-      const wait = delays[step++];
+      setTimeout(tick, fastDelay);
+    } else if (stopStep < stopDelays.length) {
+      const fake = pickRandomDistinct(pool.length >= actualCount ? pool : g.items, actualCount);
+      renderStageItems(fake, false);
+      showNextReaction(false);
+      playTick();
+      const wait = stopDelays[stopStep++];
       setTimeout(tick, wait);
     } else {
       // Finalize
@@ -2482,7 +2567,8 @@ function startDraw() {
       if (!sessionDrawn[currentGroupId]) sessionDrawn[currentGroupId] = [];
       winners.forEach(w => sessionDrawn[currentGroupId].push(w));
       isRolling = false;
-      $('drawBtn').disabled = false;
+      isStopping = false;
+      updateDrawBtnLabel();
       renderPickerState();
     }
   }
@@ -2732,7 +2818,7 @@ $('modeControl').addEventListener('click', (e) => {
 
 // Spacebar shortcut on Picker View
 document.addEventListener('keydown', (e) => {
-  if (e.code !== 'Space') return;
+  if (e.code !== 'Space' || e.repeat) return;
   if ($('pickerView').classList.contains('hidden')) return;
   if (!$('manageModal').classList.contains('hidden') || !$('customModal').classList.contains('hidden')) return;
   const tag = (e.target.tagName || '').toLowerCase();
@@ -3104,7 +3190,7 @@ function applyLanguageUI() {
   if ($('emptyCustomBtn')) $('emptyCustomBtn').textContent = en ? '＋ New Custom Group' : '＋ 新增自訂組別';
 
   // Picker controls
-  if ($('drawBtn') && !isRolling) $('drawBtn').textContent = en ? '🎲 Pick Now (Space)' : '🎲 開始抽籤 (Space)';
+  updateDrawBtnLabel();
   if ($('resetGroupBtn')) $('resetGroupBtn').textContent = en ? '↺ Reset' : '↺ 重置本組';
 
   const labels = document.querySelectorAll('.settings-bar .setting-label');
