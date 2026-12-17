@@ -614,6 +614,7 @@
     background: #fdf6e3;
     border: 2px solid #fde68a;
     display: flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
     padding: 8px;
@@ -632,6 +633,7 @@
   .reaction-box img {
     width: 100%;
     height: auto;
+    flex-shrink: 0;
     border-radius: 14px;
     display: block;
     user-select: none;
@@ -1185,6 +1187,71 @@
   .vocab-hints {
     margin-top: 10px;
   }
+  .neighbor-callout {
+    margin-top: 10px;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+    color: #92400e;
+    border: 2px solid #f59e0b;
+    border-radius: 14px;
+    padding: 8px 12px;
+    font-size: clamp(0.98rem, 1.45vw, 1.28rem);
+    font-weight: 800;
+    line-height: 1.35;
+    text-align: center;
+    box-shadow: 0 6px 18px rgba(245, 158, 11, 0.2);
+    opacity: 0;
+  }
+  .neighbor-callout.revealing {
+    animation: neighborGradualReveal 2.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+  .neighbor-callout.revealed {
+    opacity: 1;
+  }
+  @keyframes neighborGradualReveal {
+    0% {
+      opacity: 0;
+      transform: translateY(10px) scale(0.96);
+      filter: blur(8px);
+    }
+    35% {
+      opacity: 0.25;
+      filter: blur(4px);
+    }
+    70% {
+      opacity: 0.72;
+      filter: blur(1.2px);
+    }
+    100% {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      filter: blur(0);
+    }
+  }
+  .neighbor-callout .nc-name {
+    color: #b91c1c;
+    font-size: 1.12em;
+    font-weight: 900;
+  }
+  .neighbor-callout .nc-pos {
+    background: rgba(255, 255, 255, 0.85);
+    color: #b45309;
+    border: 1px solid rgba(245, 158, 11, 0.5);
+    border-radius: 8px;
+    padding: 1px 8px;
+    font-size: 0.85em;
+  }
+  .neighbor-callout.is-empty {
+    background: #f1f5f9;
+    color: #64748b;
+    border-color: #cbd5e1;
+    box-shadow: none;
+  }
 
 </style>
 </head>
@@ -1286,6 +1353,7 @@
           </div>
           <div class="reaction-box hidden" id="reactionBox">
             <img id="reactionImg" src="" alt="緊張表情">
+            <div class="neighbor-callout hidden" id="neighborCallout"></div>
           </div>
         </div>
 
@@ -1684,6 +1752,7 @@ const STORAGE_PWD_SESSION = 'kghs_1151_pwd_session';
 const STORAGE_PINNED = 'kghs_1151_pinned_v1';
 const STORAGE_CUSTOM = 'kghs_1151_custom_v1';
 const STORAGE_EDITS = 'kghs_1151_edits_v1';
+const STORAGE_LAST_GROUP = 'kghs_1151_last_group_v1';
 
 let ALL_GROUPS = {};        // id -> { id, category, badge, badgeClass, title, type, items: [{id, name, sub, label}] }
 let BUILTIN_BY_CAT = { g1cls: [], g2cls: [], g3cls: [], g1el: [], g3el: [] };
@@ -2182,6 +2251,7 @@ function renderHome() {
     if (unpinBtn) {
       unpinBtn.addEventListener('click', () => {
         pinnedIds = pinnedIds.filter(x => x !== id);
+        try { if (localStorage.getItem(STORAGE_LAST_GROUP) === id) localStorage.removeItem(STORAGE_LAST_GROUP); } catch {}
         savePinned();
         syncBrowserUrl();
         renderHome();
@@ -2199,6 +2269,7 @@ function renderHome() {
       delBtn.addEventListener('click', () => {
         if (!confirm(`確定要刪除自訂組別「${g.title}」嗎？`)) return;
         customGroups = customGroups.filter(c => c.id !== id);
+        try { if (localStorage.getItem(STORAGE_LAST_GROUP) === id) localStorage.removeItem(STORAGE_LAST_GROUP); } catch {}
         delete ALL_GROUPS[id];
         delete sessionDrawn[id];
         saveCustom();
@@ -2224,6 +2295,7 @@ function escapeHtml(str) {
 function openPicker(groupId) {
   if (!ALL_GROUPS[groupId]) return;
   currentGroupId = groupId;
+  try { localStorage.setItem(STORAGE_LAST_GROUP, groupId); } catch {}
   isRolling = false;
   isStopping = false;
   updateDrawBtnLabel();
@@ -2536,6 +2608,7 @@ function startDraw() {
 
   isRolling = true;
   isStopping = false;
+  clearNeighborCallout();
   updateDrawBtnLabel();
   prepareReactionSequence();
 
@@ -2560,14 +2633,14 @@ function startDraw() {
       setTimeout(tick, wait);
     } else {
       // Finalize
+      isRolling = false;
+      isStopping = false;
       renderStageItems(winners, true);
       showNextReaction(true);
       playWinChime();
       launchConfetti();
       if (!sessionDrawn[currentGroupId]) sessionDrawn[currentGroupId] = [];
       winners.forEach(w => sessionDrawn[currentGroupId].push(w));
-      isRolling = false;
-      isStopping = false;
       updateDrawBtnLabel();
       renderPickerState();
     }
@@ -2728,9 +2801,16 @@ function unlockWithPassword(pwd, remember) {
   $('appShell').classList.remove('hidden');
   renderHome();
 
-  // First-time user onboarding: open selector automatically if home is empty
-  if (getMyHomeGroupIds().length === 0) {
+  // First-time user onboarding or auto-enter last used class on this device
+  const myIds = getMyHomeGroupIds();
+  if (myIds.length === 0) {
     openManageModal();
+  } else {
+    let lastId = null;
+    try { lastId = localStorage.getItem(STORAGE_LAST_GROUP); } catch {}
+    if (lastId && ALL_GROUPS[lastId] && myIds.includes(lastId)) {
+      openPicker(lastId);
+    }
   }
   return true;
 }
@@ -2741,6 +2821,10 @@ function logout() {
   ALL_GROUPS = {};
   sessionDrawn = {};
   currentGroupId = null;
+  $('pickerView').classList.add('hidden');
+  $('pickerTopActions').classList.add('hidden');
+  $('homeView').classList.remove('hidden');
+  $('homeTopActions').classList.remove('hidden');
   $('appShell').classList.add('hidden');
   $('lockScreen').classList.remove('hidden');
   $('pwdInput').value = '';
@@ -3072,6 +3156,133 @@ $('editRosterModal').addEventListener('click', (e) => {
 const STORAGE_LANG = 'kghs_1151_lang_v2';
 let currentLang = localStorage.getItem(STORAGE_LANG) === 'en' ? 'en' : 'zh';
 
+const SEAT_GRID_MAP = {"206": [[null, {"name": "薛心棋", "num": "18", "pos": "B7"}, null, null, null, null], [{"name": "蔡沛彤", "num": "13", "pos": "A6"}, {"name": "詹宜蓁", "num": "20", "pos": "B6"}, {"name": "郭昕亞", "num": "4", "pos": "C6"}, {"name": "豐妤汧", "num": "33", "pos": "D6"}, {"name": "蔡芷妍", "num": "9", "pos": "E6"}, {"name": "李沁玹", "num": "36", "pos": "F6"}], [{"name": "洪綵憶", "num": "24", "pos": "A5"}, {"name": "蘇曉靚", "num": "7", "pos": "B5"}, {"name": "張馨云", "num": "14", "pos": "C5"}, {"name": "詹若妍", "num": "17", "pos": "D5"}, {"name": "蔡妤蓁", "num": "21", "pos": "E5"}, {"name": "葉芷瑜", "num": "19", "pos": "F5"}], [{"name": "楊馥榕", "num": "22", "pos": "A4"}, {"name": "高琬庭", "num": "37", "pos": "B4"}, {"name": "蔡沅潔", "num": "12", "pos": "C4"}, {"name": "張丹瑜", "num": "10", "pos": "D4"}, {"name": "葉姍紜", "num": "16", "pos": "E4"}, {"name": "周芮琳", "num": "2", "pos": "F4"}], [{"name": "許芳翊", "num": "3", "pos": "A3"}, {"name": "李宜蕙", "num": "8", "pos": "B3"}, {"name": "陳宥心", "num": "26", "pos": "C3"}, {"name": "陳冠妤", "num": "29", "pos": "D3"}, {"name": "吳宥蓁", "num": "28", "pos": "E3"}, {"name": "王苡庭", "num": "27", "pos": "F3"}], [{"name": "張采玹", "num": "25", "pos": "A2"}, {"name": "陳愷妡", "num": "32", "pos": "B2"}, {"name": "鄭琳穎", "num": "30", "pos": "C2"}, {"name": "黃盈瑜", "num": "6", "pos": "D2"}, {"name": "許宥榆", "num": "34", "pos": "E2"}, {"name": "李凱蓁", "num": "23", "pos": "F2"}], [{"name": "林允岑", "num": "31", "pos": "A1"}, {"name": "楊宜蓁", "num": "1", "pos": "B1"}, {"name": "陳妍甯", "num": "11", "pos": "C1"}, {"name": "梁意炘", "num": "15", "pos": "D1"}, {"name": "楊舒印", "num": "5", "pos": "E1"}, {"name": "湯雅涵", "num": "35", "pos": "F1"}]], "216": [[{"name": "楊依婷", "num": "33", "pos": "A7"}, {"name": "蘇思瑄", "num": "38", "pos": "B7"}, {"name": "黃昕彤", "num": "20", "pos": "C7"}, {"name": "黃巧茵", "num": "7", "pos": "D7"}, {"name": "蔡淇安", "num": "34", "pos": "E7"}, {"name": "林恩羽", "num": "31", "pos": "F7"}], [{"name": "李芃翌", "num": "13", "pos": "A6"}, {"name": "蔡玓恩", "num": "3", "pos": "B6"}, {"name": "張雅涵", "num": "32", "pos": "C6"}, {"name": "林怡彤", "num": "23", "pos": "D6"}, {"name": "曾意甯", "num": "6", "pos": "E6"}, {"name": "陳宥樺", "num": "17", "pos": "F6"}], [{"name": "郭秦育", "num": "16", "pos": "A5"}, {"name": "何湘", "num": "8", "pos": "B5"}, {"name": "陳奕潔", "num": "19", "pos": "C5"}, {"name": "涂語宸", "num": "1", "pos": "D5"}, {"name": "李羿萱", "num": "10", "pos": "E5"}, {"name": "李品萱", "num": "36", "pos": "F5"}], [{"name": "高湘螢", "num": "29", "pos": "A4"}, {"name": "吳奕築", "num": "5", "pos": "B4"}, {"name": "張菀芸", "num": "24", "pos": "C4"}, {"name": "高珮嘉", "num": "2", "pos": "D4"}, {"name": "黃玉清", "num": "21", "pos": "E4"}, {"name": "楊鈞甯", "num": "37", "pos": "F4"}], [{"name": "王梓馨", "num": "35", "pos": "A3"}, {"name": "魏妤儒", "num": "15", "pos": "B3"}, {"name": "楊珽安", "num": "18", "pos": "C3"}, {"name": "郭于僑", "num": "4", "pos": "D3"}, {"name": "陳佳奈", "num": "14", "pos": "E3"}, {"name": "陳毅頴", "num": "9", "pos": "F3"}], [{"name": "陳綵彤", "num": "25", "pos": "A2"}, {"name": "何翊瑄", "num": "27", "pos": "B2"}, {"name": "楊景媛", "num": "11", "pos": "C2"}, {"name": "王芃蓁", "num": "26", "pos": "D2"}, {"name": "張家瑋", "num": "30", "pos": "E2"}, {"name": "蔡禕勻", "num": "12", "pos": "F2"}], [null, null, {"name": "林智琁", "num": "28", "pos": "C1"}, {"name": "宋萬柔", "num": "22", "pos": "D1"}, null, null]], "218": [[{"name": "顏鳳儀", "num": "13", "pos": "A6"}, {"name": "劉佳惀", "num": "10", "pos": "B6"}, {"name": "李秉蓁", "num": "28", "pos": "C6"}, {"name": "黃姮齊", "num": "8", "pos": "D6"}, {"name": "曾千瑀", "num": "7", "pos": "E6"}, {"name": "符棣涵", "num": "29", "pos": "F6"}], [{"name": "劉人慈", "num": "9", "pos": "A5"}, {"name": "黃靖甯", "num": "25", "pos": "B5"}, {"name": "鄭畹琦", "num": "33", "pos": "C5"}, {"name": "王弈蘋", "num": "5", "pos": "D5"}, null, {"name": "李欣慈", "num": "22", "pos": "F5"}], [{"name": "林佑芸", "num": "2", "pos": "A4"}, {"name": "宋品萱", "num": "6", "pos": "B4"}, null, {"name": "黃思齊", "num": "14", "pos": "D4"}, {"name": "郭穎枝", "num": "20", "pos": "E4"}, null], [{"name": "李涔瑀", "num": "15", "pos": "A3"}, {"name": "劉貞佑", "num": "18", "pos": "B3"}, {"name": "李慕恩", "num": "12", "pos": "C3"}, {"name": "蔡宛庭", "num": "21", "pos": "D3"}, {"name": "柳語丞", "num": "19", "pos": "E3"}, {"name": "陳澕萱", "num": "30", "pos": "F3"}], [{"name": "賀顯童", "num": "3", "pos": "A2"}, {"name": "曾喬韵", "num": "31", "pos": "B2"}, {"name": "趙晨雩", "num": "32", "pos": "C2"}, {"name": "李圯甄", "num": "4", "pos": "D2"}, {"name": "王子庭", "num": "26", "pos": "E2"}, {"name": "韋霈瑜", "num": "23", "pos": "F2"}], [{"name": "李雅恩", "num": "16", "pos": "A1"}, null, {"name": "劉婕安", "num": "1", "pos": "C1"}, {"name": "樓以晨", "num": "11", "pos": "D1"}, {"name": "林毓媗", "num": "27", "pos": "E1"}, {"name": "胡湘翎", "num": "24", "pos": "F1"}]]};
+const REACTION_DIRECTION_MAP = {
+  24: 'side',
+  27: 'left',  28: 'front', 29: 'right', 30: 'back',
+  31: 'right', 32: 'left',  33: 'front', 34: 'back',
+  35: 'left',  36: 'right', 37: 'back',  38: 'front',
+  39: 'left',  40: 'right', 41: 'left',  42: 'back',
+  43: 'front', 44: 'right', 45: 'left',  46: 'back',
+  47: 'front', 48: 'back',  49: 'right', 50: 'front',
+  51: 'left',  52: 'back'
+};
+
+function getNeighborInfoForStudent(groupId, studentItem, dir) {
+  if (!groupId || !groupId.startsWith('cls_') || !studentItem) return null;
+  const cls = groupId.slice(4);
+  const grid = SEAT_GRID_MAP[cls];
+  if (!grid) return null;
+
+  let foundR = -1, foundC = -1;
+  for (let r = 0; r < grid.length; r++) {
+    for (let c = 0; c < grid[r].length; c++) {
+      const cell = grid[r][c];
+      if (cell && (cell.name === studentItem.name || (studentItem.seatPos && cell.pos === studentItem.seatPos))) {
+        foundR = r;
+        foundC = c;
+        break;
+      }
+    }
+    if (foundR !== -1) break;
+  }
+  if (foundR === -1) return null;
+
+  // In seat.html, podium is at the bottom (larger r = closer to podium/front).
+  // Facing the podium (downward):
+  //   front = r + 1, back = r - 1
+  //   student's left = c + 1, student's right = c - 1
+  const getCell = (r, c) => (r >= 0 && r < grid.length && c >= 0 && c < grid[r].length) ? grid[r][c] : null;
+
+  if (dir === 'side') {
+    const leftStu = getCell(foundR, foundC + 1);
+    const rightStu = getCell(foundR, foundC - 1);
+    const neighbors = [leftStu, rightStu].filter(Boolean);
+    return { dir, neighbors };
+  }
+  let target = null;
+  if (dir === 'front') target = getCell(foundR + 1, foundC);
+  else if (dir === 'back') target = getCell(foundR - 1, foundC);
+  else if (dir === 'left') target = getCell(foundR, foundC + 1);
+  else if (dir === 'right') target = getCell(foundR, foundC - 1);
+
+  return { dir, neighbors: target ? [target] : [] };
+}
+
+let neighborRevealTimer = null;
+let neighborRevealedForStop = false;
+
+function clearNeighborCallout() {
+  if (neighborRevealTimer) {
+    clearTimeout(neighborRevealTimer);
+    neighborRevealTimer = null;
+  }
+  neighborRevealedForStop = false;
+  const el = $('neighborCallout');
+  if (el) {
+    el.classList.add('hidden');
+    el.classList.remove('revealing', 'revealed');
+  }
+}
+
+function updateNeighborCallout(isFinal, immediate) {
+  const el = $('neighborCallout');
+  if (!el) return;
+  const dir = lastReactionIdx >= 0 ? REACTION_DIRECTION_MAP[lastReactionIdx] : null;
+  if (!isFinal || isRolling || !dir || !currentGroupId || !lastRenderedItems || lastRenderedItems.length === 0) {
+    clearNeighborCallout();
+    return;
+  }
+  const info = getNeighborInfoForStudent(currentGroupId, lastRenderedItems[0], dir);
+  if (!info) {
+    clearNeighborCallout();
+    return;
+  }
+
+  const en = typeof currentLang !== 'undefined' && currentLang === 'en';
+  const dirLabels = en
+    ? { front: 'In front', back: 'Behind', left: 'On the left', right: 'On the right', side: 'Next to' }
+    : { front: '前方同學', back: '後方同學', left: '左邊同學', right: '右邊同學', side: '旁邊同學' };
+  const label = dirLabels[dir] || '';
+
+  if (info.neighbors.length > 0) {
+    el.classList.remove('is-empty');
+    const namesHtml = info.neighbors.map(n =>
+      `<span class="nc-name">${escapeHtml(n.name)}</span><span class="nc-pos">${escapeHtml(n.pos)}</span>`
+    ).join(en ? ' / ' : '、');
+    el.innerHTML = `👉 ${escapeHtml(label)}：${namesHtml}`;
+  } else {
+    el.classList.add('is-empty');
+    const emptyText = en ? 'Empty seat' : '空位（無同學）';
+    el.innerHTML = `👉 ${escapeHtml(label)}：${emptyText}`;
+  }
+
+  if (immediate && neighborRevealedForStop) {
+    el.classList.remove('hidden', 'revealing');
+    el.classList.add('revealed');
+    return;
+  }
+
+  if (neighborRevealTimer) {
+    clearTimeout(neighborRevealTimer);
+    neighborRevealTimer = null;
+  }
+  neighborRevealedForStop = false;
+  el.classList.add('hidden');
+  el.classList.remove('revealing', 'revealed');
+
+  // Delay slightly after draw stops, then gradually fade in the neighbor's name
+  neighborRevealTimer = setTimeout(() => {
+    neighborRevealTimer = null;
+    if (isRolling || !lastReactionIsFinal) return;
+    neighborRevealedForStop = true;
+    el.classList.remove('hidden', 'revealed');
+    el.classList.remove('revealing');
+    void el.offsetWidth;
+    el.classList.add('revealing');
+  }, 900);
+}
+
 function updateReactionSubtitle(isFinal) {
   const subEl = $('reactionSubtitle');
   const vocabEl = $('vocabHints');
@@ -3080,6 +3291,7 @@ function updateReactionSubtitle(isFinal) {
   const entry = lastReactionIdx >= 0 ? REACTION_VOCAB_DATA[lastReactionIdx] : null;
   if (!entry) {
     subEl.classList.add('hidden');
+    if (typeof clearNeighborCallout === 'function') clearNeighborCallout();
     if (vocabEl) vocabEl.classList.add('hidden');
     return;
   }
@@ -3096,6 +3308,8 @@ function updateReactionSubtitle(isFinal) {
     subEl.textContent = entry.t.replace(/\[\[(.*?)\]\]/g, '$1');
   }
   subEl.classList.remove('hidden');
+
+  updateNeighborCallout(finalFlag, typeof isFinal !== 'boolean');
 
   if (vocabEl) {
     if (finalFlag && entry.v && entry.v.length > 0) {
