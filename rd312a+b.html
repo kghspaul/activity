@@ -1,0 +1,1332 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Running Dictation 大螢幕投放與教材生成器</title>
+    <style>
+        /* =========================================
+           BASE & WEB UI STYLES
+           ========================================= */
+        :root {
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --accent: #ea580c;
+            --success: #16a34a;
+            --danger: #dc2626;
+            --surface: #ffffff;
+            --bg: #f1f5f9;
+            --text: #0f172a;
+            --muted: #64748b;
+            --border: #cbd5e1;
+        }
+
+        *, *::before, *::after {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', 'Segoe UI', 'Microsoft JhengHei', -apple-system, sans-serif;
+            background-color: var(--bg);
+            margin: 0;
+            padding: 20px;
+            color: var(--text);
+        }
+
+        .controls {
+            background: var(--surface);
+            padding: 24px 28px;
+            border-radius: 14px;
+            box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
+            margin: 0 auto 24px auto;
+            max-width: 980px;
+        }
+
+        .controls-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 18px;
+        }
+
+        .controls-header h2 {
+            margin: 0;
+            color: var(--text);
+            font-size: 22px;
+        }
+
+        .preset-group {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .btn-preset {
+            background: #eff6ff;
+            color: var(--primary);
+            border: 1px solid #bfdbfe;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .btn-preset:hover {
+            background: #dbeafe;
+        }
+
+        .setup-panel {
+            border-bottom: 2px dashed #e2e8f0;
+            padding-bottom: 18px;
+            margin-bottom: 18px;
+            text-align: left;
+        }
+
+        .input-group {
+            margin-bottom: 14px;
+        }
+
+        .input-group label {
+            display: block;
+            font-weight: 700;
+            margin-bottom: 6px;
+            font-size: 14px;
+            color: #334155;
+        }
+
+        .input-group input[type="text"] {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 15px;
+        }
+
+        .input-group textarea {
+            width: 100%;
+            height: 140px;
+            padding: 10px 12px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 14px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            resize: vertical;
+            line-height: 1.5;
+        }
+
+        .btn-generate {
+            background-color: var(--primary);
+            color: white;
+            width: 100%;
+            padding: 12px;
+            font-size: 16px;
+            font-weight: 700;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .btn-generate:hover { background-color: var(--primary-hover); }
+
+        .btn-group {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 14px;
+        }
+
+        .btn {
+            background-color: #475569;
+            color: white;
+            border: none;
+            padding: 10px 18px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.15s;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn:hover { background-color: #334155; transform: translateY(-1px); }
+        .btn.active { background-color: var(--accent); box-shadow: 0 2px 6px rgba(234, 88, 12, 0.35); }
+        .btn-print { background-color: var(--danger); }
+        .btn-print:hover { background-color: #b91c1c; }
+        .btn-download { background-color: var(--success); }
+        .btn-download:hover { background-color: #15803d; }
+        .btn-fullscreen { background-color: #0f766e; }
+        .btn-fullscreen:hover { background-color: #115e59; }
+
+        .tip-box {
+            background-color: #f8fafc;
+            color: #475569;
+            padding: 10px 14px;
+            border: 1px dashed var(--border);
+            border-radius: 8px;
+            font-size: 13px;
+            text-align: center;
+        }
+
+        /* Section visibility */
+        .printable-section {
+            display: none;
+            background: white;
+            margin: 0 auto;
+            box-shadow: 0 4px 20px rgba(15, 23, 42, 0.08);
+        }
+
+        .printable-section.visible {
+            display: block;
+        }
+
+        /* =========================================
+           NEW: BIG SCREEN PROJECTION MODE
+           ========================================= */
+        #bigscreen-container {
+            max-width: 1280px;
+            width: 100%;
+            border-radius: 14px;
+            overflow: hidden;
+            border: 1px solid #e2e8f0;
+            background: #f8fafc;
+        }
+
+        .bs-toolbar {
+            background: #1e293b;
+            color: #f8fafc;
+            padding: 12px 18px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+            font-size: 13px;
+        }
+
+        .bs-toolbar-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .bs-control-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(255, 255, 255, 0.08);
+            padding: 5px 10px;
+            border-radius: 6px;
+        }
+
+        .bs-control-item input[type="range"] {
+            width: 90px;
+            cursor: pointer;
+            accent-color: #38bdf8;
+        }
+
+        .bs-control-item select {
+            background: #0f172a;
+            color: #f8fafc;
+            border: 1px solid #475569;
+            border-radius: 4px;
+            padding: 3px 6px;
+            font-size: 13px;
+            cursor: pointer;
+        }
+
+        .bs-btn {
+            background: #334155;
+            color: #f8fafc;
+            border: 1px solid #475569;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+
+        .bs-btn:hover { background: #475569; }
+        .bs-btn.bs-btn-primary { background: #0d9488; border-color: #0d9488; }
+        .bs-btn.bs-btn-primary:hover { background: #0f766e; }
+        .bs-btn.bs-btn-warn { background: #d97706; border-color: #d97706; }
+        .bs-btn.bs-btn-warn:hover { background: #b45309; }
+        .bs-btn.bs-btn-exit { background: #dc2626; border-color: #dc2626; display: none; }
+        .bs-btn.bs-btn-exit:hover { background: #b91c1c; }
+
+        /* The horizontal evenly-spaced stage */
+        .bs-stage {
+            position: relative;
+            width: 100%;
+            min-height: 520px;
+            background: #ffffff;
+            display: flex;
+            flex-direction: column;
+            justify-content: center; /* Controlled dynamically: flex-start / center / flex-end */
+            padding: 36px 28px;
+        }
+
+        .bs-stage.align-top { justify-content: flex-start; }
+        .bs-stage.align-center { justify-content: center; }
+        .bs-stage.align-bottom { justify-content: flex-end; }
+
+        .bs-stage-title {
+            position: absolute;
+            top: 14px;
+            left: 24px;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: #94a3b8;
+            user-select: none;
+        }
+
+        .bs-stage-hint {
+            position: absolute;
+            top: 14px;
+            right: 24px;
+            font-size: 12px;
+            color: #94a3b8;
+            user-select: none;
+        }
+
+        .bs-grid {
+            display: grid;
+            width: 100%;
+            gap: 24px;
+            align-items: start;
+        }
+
+        .bs-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 14px 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            min-width: 0;
+            transition: transform 0.2s;
+        }
+
+        .bs-card-badge {
+            display: inline-block;
+            align-self: flex-start;
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 0.06em;
+            color: #64748b;
+            background: #f1f5f9;
+            padding: 2px 7px;
+            border-radius: 4px;
+        }
+
+        .bs-card-text {
+            font-family: 'Arial', 'Helvetica', sans-serif;
+            font-size: 13px; /* Intentionally small: close-up reading only */
+            line-height: 1.55;
+            color: #1e293b;
+            font-weight: 500;
+            word-break: break-word;
+            margin: 0;
+        }
+
+        .bs-card.hide-badge .bs-card-badge {
+            display: none;
+        }
+
+        /* Cover overlay for hiding sentences before "GO!" */
+        .bs-cover-overlay {
+            position: absolute;
+            inset: 0;
+            background: #0f172a;
+            color: #f8fafc;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            z-index: 20;
+            padding: 24px;
+        }
+
+        .bs-cover-overlay.active {
+            display: flex;
+        }
+
+        .bs-cover-overlay h3 {
+            font-size: 36px;
+            margin: 0 0 12px 0;
+            letter-spacing: 0.03em;
+        }
+
+        .bs-cover-overlay p {
+            font-size: 18px;
+            color: #cbd5e1;
+            margin: 0 0 24px 0;
+        }
+
+        /* Quick Answer Key Overlay inside Big Screen */
+        .bs-answer-overlay {
+            position: absolute;
+            inset: 0;
+            background: #ffffff;
+            display: none;
+            flex-direction: column;
+            padding: 28px 40px;
+            overflow-y: auto;
+            z-index: 25;
+        }
+
+        .bs-answer-overlay.active {
+            display: flex;
+        }
+
+        .bs-answer-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 3px solid var(--success);
+            padding-bottom: 12px;
+            margin-bottom: 18px;
+        }
+
+        .bs-answer-header h3 {
+            margin: 0;
+            font-size: 26px;
+            color: var(--success);
+        }
+
+        .bs-answer-list {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .bs-answer-list li {
+            font-size: 22px;
+            line-height: 1.45;
+            padding: 12px 16px;
+            background: #f8fafc;
+            border-left: 5px solid var(--success);
+            border-radius: 6px;
+            display: flex;
+            gap: 14px;
+            align-items: baseline;
+        }
+
+        .bs-ans-num {
+            font-weight: 800;
+            color: var(--success);
+            min-width: 30px;
+        }
+
+        .bs-ans-station {
+            font-size: 14px;
+            font-weight: 700;
+            color: #ffffff;
+            background: #475569;
+            padding: 2px 8px;
+            border-radius: 4px;
+            flex-shrink: 0;
+        }
+
+        /* Presentation / Fullscreen Mode */
+        body.presentation-mode {
+            padding: 0;
+            overflow: hidden;
+            background: #ffffff;
+        }
+
+        body.presentation-mode .controls {
+            display: none !important;
+        }
+
+        body.presentation-mode #bigscreen-container {
+            position: fixed;
+            inset: 0;
+            max-width: none;
+            width: 100vw;
+            height: 100vh;
+            border: none;
+            border-radius: 0;
+            z-index: 9999;
+            display: flex !important;
+            flex-direction: column;
+        }
+
+        body.presentation-mode .bs-toolbar {
+            padding: 8px 16px;
+            opacity: 0.2;
+            transition: opacity 0.25s;
+        }
+
+        body.presentation-mode .bs-toolbar:hover,
+        body.presentation-mode .bs-toolbar:focus-within {
+            opacity: 1;
+        }
+
+        body.presentation-mode .bs-btn-exit {
+            display: inline-flex;
+        }
+
+        body.presentation-mode #btn-enter-fullscreen {
+            display: none;
+        }
+
+        body.presentation-mode .bs-stage {
+            flex: 1;
+            min-height: 0;
+            padding: 36px 36px 48px 36px;
+        }
+
+        /* Responsive fallback for narrow preview screens */
+        @media (max-width: 720px) {
+            .bs-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+                gap: 12px;
+            }
+        }
+
+        /* =========================================
+           PRINTER FRIENDLY STYLES - STRIPS
+           ========================================= */
+        #strips-container { width: 297mm; max-width: 100%; }
+
+        .strip-page {
+            width: 297mm;
+            max-width: 100%;
+            height: 209mm;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 40px;
+            page-break-after: always;
+            position: relative;
+            background: white;
+            border: 1px solid #eee;
+        }
+
+        .strip-frame {
+            width: 100%;
+            height: 100%;
+            border: 6px double #7f8c8d;
+            border-radius: 15px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            position: relative;
+            padding: 20px;
+        }
+
+        .strip-header {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 14pt;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: #95a5a6;
+            font-weight: bold;
+            background: white;
+            padding: 0 10px;
+        }
+
+        .strip-text {
+            font-family: 'Arial', 'Helvetica', sans-serif;
+            font-size: 36pt;
+            font-weight: 800;
+            line-height: 1.4;
+            color: #2c3e50;
+            max-height: 80%;
+            overflow: hidden;
+        }
+
+        /* =========================================
+           PRINTER FRIENDLY STYLES - WORKSHEET & KEY
+           ========================================= */
+        #worksheet-container {
+            width: 210mm;
+            max-width: 100%;
+            min-height: 297mm;
+            padding: 20mm;
+            background: white;
+            position: relative;
+        }
+
+        #answer-key-container {
+            width: 297mm;
+            max-width: 100%;
+            min-height: 210mm;
+            padding: 20mm;
+            background: white;
+            position: relative;
+        }
+
+        .ws-header-box {
+            border-bottom: 2px solid #e67e22;
+            padding-bottom: 15px;
+            margin-bottom: 25px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+        }
+
+        .ws-title-group h1 {
+            font-size: 26pt;
+            margin: 0;
+            color: #333;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .ws-title-group h3 {
+            font-size: 14pt;
+            margin: 5px 0 0 0;
+            color: #7f8c8d;
+            font-weight: normal;
+        }
+
+        .ws-logo { font-size: 30pt; line-height: 1; opacity: 0.8; }
+
+        .ws-info-grid {
+            display: grid;
+            grid-template-columns: 2fr 2fr 1fr;
+            gap: 15px;
+            margin-bottom: 25px;
+            background-color: white;
+            padding: 10px 0;
+            border-bottom: 1px dashed #ccc;
+        }
+
+        .ws-field label {
+            display: block;
+            font-size: 9pt;
+            color: #7f8c8d;
+            text-transform: uppercase;
+            margin-bottom: 5px;
+        }
+
+        .ws-field-line {
+            border-bottom: 1px solid #333;
+            height: 25px;
+            width: 100%;
+        }
+
+        .ws-rules-box {
+            border: 1px solid #f1c40f;
+            padding: 12px 15px;
+            font-size: 10pt;
+            margin-bottom: 25px;
+            color: #555;
+            line-height: 1.6;
+            border-left: 5px solid #f1c40f;
+        }
+
+        .ws-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+        }
+
+        .ws-table th {
+            background-color: white;
+            color: #333;
+            padding: 12px;
+            font-size: 11pt;
+            text-transform: uppercase;
+            border: 1px solid #333;
+            border-bottom: 3px solid #333;
+        }
+
+        .ws-table td {
+            border: 1px solid #ccc;
+            padding: 8px;
+            vertical-align: middle;
+        }
+
+        .ws-table tr:nth-child(even) { background-color: #fafafa; }
+        .col-order { width: 60px; text-align: center; background-color: #fff; font-weight: bold; }
+        .col-role { width: 80px; text-align: center; font-weight: bold; }
+        .col-text { height: 55px; vertical-align: middle; }
+
+        #answer-key-container .ws-table th {
+            font-size: 18pt;
+            padding: 10px;
+            border-bottom: 3px solid #27ae60;
+        }
+        #answer-key-container .ws-table td { font-size: 20pt; padding: 12px; line-height: 1.3; }
+        .ans-row-correct { background-color: #f9fff9 !important; }
+        .ans-role { font-weight: bold; color: #2980b9; }
+
+        /* =========================================
+           PRINT MEDIA QUERY
+           ========================================= */
+        @media print {
+            body { background: white; margin: 0; padding: 0; }
+            .controls, .bs-toolbar { display: none !important; }
+            .printable-section { display: none !important; box-shadow: none !important; border: none !important; }
+            .printable-section.visible { display: block !important; }
+            @page { margin: 1cm; }
+            #answer-key-container, #strips-container, #bigscreen-container { width: 100%; max-width: none; }
+            .strip-page { page-break-after: always; border: none; margin: 0; width: 100%; height: 100vh; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- CONTROL PANEL -->
+    <div class="controls">
+        <div class="controls-header">
+            <h2>📺 Running Dictation 大螢幕投放與教材生成器</h2>
+            <div class="preset-group">
+                <button type="button" class="btn-preset" id="btn-preset-2">312a</button>
+                <button type="button" class="btn-preset" id="btn-preset-1">312b</button>
+            </div>
+        </div>
+
+        <div class="setup-panel">
+            <div class="input-group">
+                <label for="custom-title">活動標題 (Title)：</label>
+                <input type="text" id="custom-title" value="Friends S03E12 — Passage 1">
+            </div>
+            <div class="input-group">
+                <label for="custom-sentences">輸入句子（請依正確順序每行一句，系統會自動隨機打亂；若要自動產生 Who 欄位，請用「角色: 內容」格式）：</label>
+                <textarea id="custom-sentences" placeholder="每行輸入一個句子..."></textarea>
+            </div>
+            <button type="button" class="btn-generate" id="btn-generate">✨ 生成 / 重新隨機分配</button>
+        </div>
+
+        <div class="btn-group">
+            <button type="button" class="btn active" id="btn-bigscreen">📺 1. 大螢幕投放 (Big Screen)</button>
+            <button type="button" class="btn" id="btn-strips">📄 2. 紙本句條 (Strips)</button>
+            <button type="button" class="btn" id="btn-worksheet">📝 3. 學習單 (Worksheet)</button>
+            <button type="button" class="btn" id="btn-answer-key">✅ 4. 答案卷 (Key)</button>
+        </div>
+
+        <div class="btn-group" style="border-top: 1px solid #e2e8f0; padding-top: 14px; margin-bottom: 10px;">
+            <button type="button" class="btn btn-fullscreen" id="btn-quick-fullscreen">🖥️ 直接全螢幕投放</button>
+            <button type="button" class="btn btn-print" id="btn-print">🖨️ 列印 / 另存 PDF</button>
+            <button type="button" class="btn btn-download" id="btn-download-word">💾 下載 Word 檔</button>
+        </div>
+
+        <div class="tip-box">
+            💡 <strong>大螢幕玩法：</strong> 所有句子會自動橫向平均分布、隨機打亂，字體預設極小（13px），學生必須跑到螢幕前近距離才能看清楚。全螢幕時滑鼠移到螢幕最上方即可調整字體大小、高度位置或直接切換答案卷。
+        </div>
+    </div>
+
+    <!-- 1. BIG SCREEN PROJECTION MODE -->
+    <div id="bigscreen-container" class="printable-section visible">
+        <div class="bs-toolbar">
+            <div class="bs-toolbar-group">
+                <span class="bs-control-item">
+                    <label for="bs-fontsize">字體大小</label>
+                    <input type="range" id="bs-fontsize" min="8" max="24" step="1" value="13">
+                    <strong id="bs-fontsize-val">13px</strong>
+                </span>
+                <span class="bs-control-item">
+                    <label for="bs-valign">螢幕高度</label>
+                    <select id="bs-valign">
+                        <option value="align-top">偏上</option>
+                        <option value="align-center" selected>置中</option>
+                        <option value="align-bottom">偏下（方便近看）</option>
+                    </select>
+                </span>
+                <label class="bs-control-item" style="cursor: pointer;">
+                    <input type="checkbox" id="bs-show-badges" checked>
+                    <span>顯示站牌字母</span>
+                </label>
+            </div>
+            <div class="bs-toolbar-group">
+                <button type="button" class="bs-btn" id="btn-reshuffle">🎲 重新橫向隨機</button>
+                <button type="button" class="bs-btn bs-btn-warn" id="btn-toggle-cover">🕶️ 遮蔽畫面</button>
+                <button type="button" class="bs-btn" id="btn-toggle-bs-answer">✅ 顯示解答</button>
+                <button type="button" class="bs-btn bs-btn-primary" id="btn-enter-fullscreen">🖥️ 全螢幕投放</button>
+                <button type="button" class="bs-btn bs-btn-exit" id="btn-exit-fullscreen">✕ 退出全螢幕</button>
+            </div>
+        </div>
+
+        <div id="bs-stage" class="bs-stage align-center">
+            <div class="bs-stage-title" id="bs-stage-title">Friends S03E12 — Passage 1</div>
+            <div class="bs-stage-hint">No Shouting · No Photos · Come Closer to Read</div>
+            <div id="bs-grid" class="bs-grid"></div>
+
+            <!-- Cover Overlay -->
+            <div id="bs-cover-overlay" class="bs-cover-overlay">
+                <h3 id="bs-cover-title">Running Dictation</h3>
+                <p>跑者就定位！老師按下「開始顯示」後即可出發。</p>
+                <button type="button" class="bs-btn bs-btn-primary" id="btn-reveal-from-cover" style="font-size: 16px; padding: 10px 24px;">▶ 開始顯示句子</button>
+            </div>
+
+            <!-- Answer Key Overlay (for instant peer grading on the big screen) -->
+            <div id="bs-answer-overlay" class="bs-answer-overlay">
+                <div class="bs-answer-header">
+                    <h3>✅ ANSWER KEY — <span id="bs-ans-title"></span></h3>
+                    <button type="button" class="bs-btn" id="btn-close-bs-answer">返回句子畫面</button>
+                </div>
+                <ol id="bs-answer-list" class="bs-answer-list"></ol>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. Strips -->
+    <div id="strips-container" class="printable-section"></div>
+
+    <!-- 3. Worksheet -->
+    <div id="worksheet-container" class="printable-section">
+        <div class="ws-header-box">
+            <div class="ws-title-group">
+                <h1>Running Dictation</h1>
+                <h3 id="ws-subtitle-worksheet">Title</h3>
+            </div>
+            <div class="ws-logo">🏃📝</div>
+        </div>
+
+        <div class="ws-info-grid">
+            <div class="ws-field">
+                <label>Team Name</label>
+                <div class="ws-field-line"></div>
+            </div>
+            <div class="ws-field">
+                <label>Team Members</label>
+                <div class="ws-field-line"></div>
+            </div>
+            <div class="ws-field">
+                <label>Score</label>
+                <div class="ws-field-line" style="text-align: right; font-weight: bold; color: #e74c3c;">/ 100</div>
+            </div>
+        </div>
+
+        <div class="ws-rules-box">
+            <strong>📋 Rules:</strong><br>
+            1. <strong>No Shouting!</strong> Runner must return to Writer.<br>
+            2. <strong>Accuracy Matters!</strong> Check your spelling and punctuation.<br>
+            3. <strong>Reconstruct:</strong> Put all sentences in the correct order.
+        </div>
+
+        <table class="ws-table" id="worksheet-table">
+            <thead></thead>
+            <tbody></tbody>
+        </table>
+    </div>
+
+    <!-- 4. Answer Key -->
+    <div id="answer-key-container" class="printable-section">
+        <div class="ws-header-box" style="border-color: #27ae60;">
+            <div class="ws-title-group">
+                <h1 style="color: #27ae60;">ANSWER KEY</h1>
+                <h3 id="ws-subtitle-key" style="color: #7f8c8d;">Title</h3>
+            </div>
+            <div class="ws-logo">✅</div>
+        </div>
+        <table class="ws-table" id="answer-table-body"></table>
+    </div>
+
+    <script>
+        const PRESET_1_TITLE = "312b";
+        const PRESET_1_TEXT = `On her first day at her new job, Rachel had lunch with Mark, a friendly man from her office.
+Later, when Ross called Rachel at work, Mark answered her phone and made Ross feel very jealous.
+To show everyone she had a boyfriend, Ross sent flowers, a singing toy bug, and four singers to her desk.
+Rachel got angry and told Ross he was acting like he owned her at work.
+Ross felt hurt and said he only sent those gifts because he loved her so much.
+When Rachel said Mark had explained why guys do this, Ross angrily called Mark a fool.`;
+
+        const PRESET_2_TITLE = "312a";
+        const PRESET_2_TEXT = `After singing well for a big musical show, Joey was invited to come back for a dance test on Saturday.
+However, Joey could not really dance, because he had lied on his form about studying dance for years.
+On Saturday, the dance leader could not come, so the director asked Joey to teach the other dancers.
+Because the dance steps were too hard to copy, Joey taught the group his own silly dance instead.
+The shocked director stopped the music and told everyone to watch Joey dance by himself.
+Ready to begin, Joey suddenly got scared and ran straight out of the room.`;
+
+        let currentData = [];
+        let shuffledData = [];
+        let currentSection = 'bigscreen';
+        let activityTitle = "";
+        let currentFontSize = 13;
+        let showBadges = true;
+
+        function init() {
+            document.getElementById('custom-title').value = PRESET_2_TITLE;
+            document.getElementById('custom-sentences').value = PRESET_2_TEXT;
+            bindEvents();
+            generateFromInput();
+        }
+
+        function bindEvents() {
+            document.getElementById('btn-preset-1').addEventListener('click', () => {
+                document.getElementById('custom-title').value = PRESET_1_TITLE;
+                document.getElementById('custom-sentences').value = PRESET_1_TEXT;
+                generateFromInput();
+            });
+
+            document.getElementById('btn-preset-2').addEventListener('click', () => {
+                document.getElementById('custom-title').value = PRESET_2_TITLE;
+                document.getElementById('custom-sentences').value = PRESET_2_TEXT;
+                generateFromInput();
+            });
+
+            document.getElementById('btn-generate').addEventListener('click', generateFromInput);
+
+            document.getElementById('btn-bigscreen').addEventListener('click', () => showSection('bigscreen'));
+            document.getElementById('btn-strips').addEventListener('click', () => showSection('strips'));
+            document.getElementById('btn-worksheet').addEventListener('click', () => showSection('worksheet'));
+            document.getElementById('btn-answer-key').addEventListener('click', () => showSection('answer-key'));
+
+            document.getElementById('btn-quick-fullscreen').addEventListener('click', () => {
+                showSection('bigscreen');
+                enterFullscreenMode();
+            });
+            document.getElementById('btn-print').addEventListener('click', () => window.print());
+            document.getElementById('btn-download-word').addEventListener('click', downloadCurrentWord);
+
+            // Big screen controls
+            document.getElementById('bs-fontsize').addEventListener('input', (e) => {
+                currentFontSize = parseInt(e.target.value, 10);
+                document.getElementById('bs-fontsize-val').textContent = currentFontSize + 'px';
+                applyBigScreenFontSize();
+            });
+
+            document.getElementById('bs-valign').addEventListener('change', (e) => {
+                const stage = document.getElementById('bs-stage');
+                stage.classList.remove('align-top', 'align-center', 'align-bottom');
+                stage.classList.add(e.target.value);
+            });
+
+            document.getElementById('bs-show-badges').addEventListener('change', (e) => {
+                showBadges = e.target.checked;
+                document.querySelectorAll('.bs-card').forEach(card => {
+                    card.classList.toggle('hide-badge', !showBadges);
+                });
+            });
+
+            document.getElementById('btn-reshuffle').addEventListener('click', () => {
+                reshuffleSentences();
+                renderBigScreen();
+                renderStrips();
+                renderAnswerKey();
+            });
+
+            document.getElementById('btn-toggle-cover').addEventListener('click', toggleCoverOverlay);
+            document.getElementById('btn-reveal-from-cover').addEventListener('click', () => {
+                setCoverOverlay(false);
+            });
+
+            document.getElementById('btn-toggle-bs-answer').addEventListener('click', toggleBigScreenAnswer);
+            document.getElementById('btn-close-bs-answer').addEventListener('click', () => {
+                setBigScreenAnswer(false);
+            });
+
+            document.getElementById('btn-enter-fullscreen').addEventListener('click', enterFullscreenMode);
+            document.getElementById('btn-exit-fullscreen').addEventListener('click', exitFullscreenMode);
+
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && document.body.classList.contains('presentation-mode')) {
+                    exitFullscreenMode();
+                }
+            });
+
+            document.addEventListener('fullscreenchange', () => {
+                if (!document.fullscreenElement && document.body.classList.contains('presentation-mode')) {
+                    // Keep presentation mode usable or exit smoothly when user presses browser Esc
+                    document.body.classList.remove('presentation-mode');
+                }
+            });
+        }
+
+        function escapeHtml(str) {
+            return str
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function generateFromInput() {
+            const rawText = document.getElementById('custom-sentences').value;
+            activityTitle = document.getElementById('custom-title').value.trim() || 'Running Dictation';
+
+            document.getElementById('ws-subtitle-worksheet').textContent = activityTitle;
+            document.getElementById('ws-subtitle-key').textContent = activityTitle;
+            document.getElementById('bs-stage-title').textContent = activityTitle;
+            document.getElementById('bs-cover-title').textContent = activityTitle;
+            document.getElementById('bs-ans-title').textContent = activityTitle;
+
+            const lines = rawText.split('\n').filter(line => line.trim() !== '');
+            currentData = lines.map((line, index) => {
+                const parts = line.split(':');
+                let role = '';
+                let text = line.trim();
+
+                if (parts.length > 1 && parts[0].trim().length > 0 && parts[0].trim().length <= 20) {
+                    role = parts[0].trim();
+                    text = parts.slice(1).join(':').trim();
+                }
+
+                return {
+                    order: index + 1,
+                    role: role,
+                    text: text
+                };
+            });
+
+            reshuffleSentences();
+            renderBigScreen();
+            renderStrips();
+            renderWorksheet();
+            renderAnswerKey();
+        }
+
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+
+        function reshuffleSentences() {
+            const tempArray = [...currentData];
+            // Ensure shuffle actually changes order when >= 2 items
+            if (tempArray.length > 1) {
+                let tries = 0;
+                do {
+                    shuffleArray(tempArray);
+                    tries++;
+                } while (tries < 10 && tempArray.every((item, idx) => item.order === idx + 1));
+            }
+            shuffledData = tempArray.map((item, index) => ({
+                ...item,
+                stripId: index + 1,
+                stationLetter: String.fromCharCode(65 + (index % 26))
+            }));
+        }
+
+        function renderBigScreen() {
+            const grid = document.getElementById('bs-grid');
+            grid.innerHTML = '';
+
+            const count = Math.max(1, shuffledData.length);
+            grid.style.gridTemplateColumns = `repeat(${count}, minmax(0, 1fr))`;
+
+            shuffledData.forEach(item => {
+                const card = document.createElement('div');
+                card.className = 'bs-card' + (showBadges ? '' : ' hide-badge');
+
+                const rolePrefix = item.role ? `<strong>${escapeHtml(item.role)}:</strong> ` : '';
+                card.innerHTML = `
+                    <span class="bs-card-badge">${item.stationLetter}</span>
+                    <p class="bs-card-text">${rolePrefix}${escapeHtml(item.text)}</p>
+                `;
+                grid.appendChild(card);
+            });
+
+            applyBigScreenFontSize();
+            renderBigScreenAnswerList();
+        }
+
+        function applyBigScreenFontSize() {
+            document.querySelectorAll('.bs-card-text').forEach(el => {
+                el.style.fontSize = currentFontSize + 'px';
+            });
+        }
+
+        function renderBigScreenAnswerList() {
+            const list = document.getElementById('bs-answer-list');
+            list.innerHTML = '';
+            const sorted = [...shuffledData].sort((a, b) => a.order - b.order);
+            sorted.forEach(item => {
+                const li = document.createElement('li');
+                const rolePrefix = item.role ? `<strong>${escapeHtml(item.role)}:</strong> ` : '';
+                li.innerHTML = `
+                    <span class="bs-ans-num">${item.order}.</span>
+                    <span class="bs-ans-station">${item.stationLetter}</span>
+                    <span>${rolePrefix}${escapeHtml(item.text)}</span>
+                `;
+                list.appendChild(li);
+            });
+        }
+
+        function toggleCoverOverlay() {
+            const overlay = document.getElementById('bs-cover-overlay');
+            setCoverOverlay(!overlay.classList.contains('active'));
+        }
+
+        function setCoverOverlay(active) {
+            const overlay = document.getElementById('bs-cover-overlay');
+            const btn = document.getElementById('btn-toggle-cover');
+            overlay.classList.toggle('active', active);
+            btn.textContent = active ? '👁️ 顯示句子' : '🕶️ 遮蔽畫面';
+        }
+
+        function toggleBigScreenAnswer() {
+            const overlay = document.getElementById('bs-answer-overlay');
+            setBigScreenAnswer(!overlay.classList.contains('active'));
+        }
+
+        function setBigScreenAnswer(active) {
+            const overlay = document.getElementById('bs-answer-overlay');
+            const btn = document.getElementById('btn-toggle-bs-answer');
+            overlay.classList.toggle('active', active);
+            btn.textContent = active ? '🔙 返回句子' : '✅ 顯示解答';
+        }
+
+        function enterFullscreenMode() {
+            document.body.classList.add('presentation-mode');
+            const el = document.documentElement;
+            if (el.requestFullscreen) {
+                try {
+                    const p = el.requestFullscreen();
+                    if (p && typeof p.catch === 'function') {
+                        p.catch(() => {});
+                    }
+                } catch (_) {}
+            }
+        }
+
+        function exitFullscreenMode() {
+            document.body.classList.remove('presentation-mode');
+            if (document.fullscreenElement && document.exitFullscreen) {
+                try {
+                    const p = document.exitFullscreen();
+                    if (p && typeof p.catch === 'function') {
+                        p.catch(() => {});
+                    }
+                } catch (_) {}
+            }
+        }
+
+        function renderStrips() {
+            const container = document.getElementById('strips-container');
+            container.innerHTML = '';
+
+            shuffledData.forEach(item => {
+                const div = document.createElement('div');
+                div.className = 'strip-page';
+                const cleanText = item.text.replace(/<[^>]*>/g, '');
+                div.setAttribute('data-text', cleanText);
+                div.setAttribute('data-id', item.stripId);
+
+                div.innerHTML = `
+                    <div class="strip-frame">
+                        <div class="strip-header">${escapeHtml(activityTitle)} · Station ${item.stationLetter}</div>
+                        <div class="strip-text">${escapeHtml(cleanText)}</div>
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function renderWorksheet() {
+            const table = document.getElementById('worksheet-table');
+            const hasRoles = currentData.some(item => item.role !== '');
+
+            let html = `<thead>
+                <tr>
+                    <th class="col-order">Order</th>`;
+
+            if (hasRoles) {
+                html += `<th class="col-role">Who</th>`;
+            }
+
+            html += `<th class="col-text">Sentence Dictation</th>
+                </tr>
+            </thead>
+            <tbody>`;
+
+            currentData.forEach(() => {
+                html += `<tr>
+                    <td class="col-order"></td>`;
+                if (hasRoles) {
+                    html += `<td class="col-role"></td>`;
+                }
+                html += `<td class="col-text"></td>
+                </tr>`;
+            });
+
+            html += `</tbody>`;
+            table.innerHTML = html;
+        }
+
+        function renderAnswerKey() {
+            const tbody = document.getElementById('answer-table-body');
+            const hasRoles = currentData.some(item => item.role !== '');
+
+            let html = `<thead><tr>
+                        <th style="width: 10%;">Order</th>
+                        <th style="width: 10%;">Station</th>`;
+
+            if (hasRoles) {
+                html += `<th style="width: 15%;">Who</th>`;
+            }
+
+            html += `<th style="text-align: left;">Correct Sentence</th>
+                    </tr></thead><tbody>`;
+
+            const sortedForDisplay = [...shuffledData].sort((a, b) => a.order - b.order);
+
+            sortedForDisplay.forEach(item => {
+                const rowClass = item.order % 2 !== 0 ? 'ans-row-correct' : '';
+
+                html += `<tr class="${rowClass}">
+                        <td style="text-align: center; font-weight: bold;">${item.order}</td>
+                        <td style="text-align: center; font-weight: bold; color: #475569;">${item.stationLetter}</td>`;
+
+                if (hasRoles) {
+                    html += `<td style="text-align: center;" class="ans-role">${escapeHtml(item.role)}</td>`;
+                }
+
+                html += `<td style="font-size: 20pt; padding: 12px;">${escapeHtml(item.text)}</td>
+                    </tr>`;
+            });
+
+            html += `</tbody>`;
+            tbody.innerHTML = html;
+        }
+
+        function showSection(sectionId) {
+            currentSection = sectionId;
+            document.querySelectorAll('.printable-section').forEach(el => el.classList.remove('visible'));
+            document.getElementById(sectionId + '-container').classList.add('visible');
+
+            ['bigscreen', 'strips', 'worksheet', 'answer-key'].forEach(id => {
+                const btn = document.getElementById('btn-' + id);
+                if (btn) btn.classList.toggle('active', id === sectionId);
+            });
+        }
+
+        function downloadCurrentWord() {
+            const targetType = currentSection === 'bigscreen' ? 'strips' : currentSection;
+            downloadWord(targetType);
+        }
+
+        function downloadWord(type) {
+            let contentBody = "";
+            let cssRules = "";
+
+            if (type === 'strips' || type === 'answer-key') {
+                cssRules = `
+                    @page Section1 { size: 29.7cm 21cm; mso-page-orientation: landscape; margin: 1cm; }
+                    div.Section1 { page: Section1; }
+                    body { font-family: 'Arial', sans-serif; }
+                `;
+            } else {
+                cssRules = `
+                    @page Section1 { size: 21cm 29.7cm; mso-page-orientation: portrait; margin: 1cm; }
+                    div.Section1 { page: Section1; }
+                    body { font-family: 'Arial', sans-serif; }
+                `;
+            }
+
+            contentBody += '<div class="Section1">';
+
+            if (type === 'strips') {
+                shuffledData.forEach(item => {
+                    const cleanText = escapeHtml(item.text);
+                    contentBody += `
+                        <br clear=all style='mso-special-character:line-break;page-break-before:always'>
+                        <table width="100%" style="border: 4px double #7f8c8d; border-collapse: separate; height: 500px;">
+                            <tr>
+                                <td align="center" valign="top" style="height: 30px; color: #999; font-size: 14pt; font-family: Arial; text-transform: uppercase; font-weight: bold; padding-top: 20px;">
+                                    ${escapeHtml(activityTitle)} · Station ${item.stationLetter}
+                                </td>
+                            </tr>
+                            <tr>
+                                <td align="center" valign="middle" style="font-size: 36pt; font-family: Arial; font-weight: bold; color: #333; padding: 20px;">
+                                    ${cleanText}
+                                </td>
+                            </tr>
+                        </table>
+                    `;
+                });
+            } else if (type === 'worksheet') {
+                const hasRoles = currentData.some(item => item.role !== '');
+                contentBody += `
+                    <table width="100%" style="border-bottom: 2px solid #e67e22; margin-bottom: 20px;">
+                        <tr>
+                            <td align="left">
+                                <h1 style="font-size: 24pt; color: #333; margin:0;">RUNNING DICTATION</h1>
+                                <h3 style="font-size: 14pt; color: #666; margin:0;">${escapeHtml(activityTitle)}</h3>
+                            </td>
+                            <td align="right" style="font-size: 30pt;">🏃📝</td>
+                        </tr>
+                    </table>
+                    <table width="100%" border="1" style="border-collapse: collapse; border: 1px solid #333;">
+                        <tr>
+                            <th width="15%" style="padding: 10px; background: white; border-bottom: 3px solid #333;">Order</th>
+                            ${hasRoles ? '<th width="15%" style="padding: 10px; background: white; border-bottom: 3px solid #333;">Who</th><th width="70%" style="padding: 10px; background: white; border-bottom: 3px solid #333;">Sentence</th>' : '<th width="85%" style="padding: 10px; background: white; border-bottom: 3px solid #333;">Sentence</th>'}
+                        </tr>
+                        ${currentData.map(() => `
+                        <tr>
+                            <td style="padding: 10px; height: 50px; text-align: center;"></td>
+                            ${hasRoles ? '<td style="padding: 10px; text-align: center;"></td>' : ''}
+                            <td></td>
+                        </tr>`).join('')}
+                    </table>`;
+            } else if (type === 'answer-key') {
+                const sorted = [...shuffledData].sort((a, b) => a.order - b.order);
+                const hasRoles = currentData.some(item => item.role !== '');
+                contentBody += `
+                    <table width="100%" style="border-bottom: 4px solid #27ae60; margin-bottom: 20px;">
+                        <tr>
+                            <td align="left">
+                                <h1 style="font-size: 36pt; color: #27ae60; margin:0;">ANSWER KEY</h1>
+                                <h3 style="font-size: 14pt; color: #666; margin:0;">${escapeHtml(activityTitle)}</h3>
+                            </td>
+                            <td align="right" style="font-size: 40pt;">✅</td>
+                        </tr>
+                    </table>
+                    <table width="100%" border="1" style="border-collapse: collapse; border: 1px solid #333;">
+                        <tr>
+                            <th style="padding: 15px; font-size: 18pt; background: white; border-bottom: 3px solid #27ae60;">Order</th>
+                            <th style="padding: 15px; font-size: 18pt; background: white; border-bottom: 3px solid #27ae60;">Station</th>
+                            ${hasRoles ? '<th style="padding: 15px; font-size: 18pt; background: white; border-bottom: 3px solid #27ae60;">Who</th>' : ''}
+                            <th style="padding: 15px; font-size: 18pt; background: white; border-bottom: 3px solid #27ae60;">Correct Sentence</th>
+                        </tr>
+                        ${sorted.map(item => `
+                        <tr>
+                            <td style="padding: 15px; font-size: 20pt; text-align: center;">${item.order}</td>
+                            <td style="padding: 15px; font-size: 20pt; text-align: center;">${item.stationLetter}</td>
+                            ${hasRoles ? `<td style="padding: 15px; font-size: 20pt; text-align: center;">${escapeHtml(item.role)}</td>` : ''}
+                            <td style="padding: 15px; font-size: 20pt;">${escapeHtml(item.text)}</td>
+                        </tr>`).join('')}
+                    </table>`;
+            }
+
+            contentBody += '</div>';
+
+            const header = "<html xmlns:o='urn:schemas-microsoft-com:office:office' " +
+                           "xmlns:w='urn:schemas-microsoft-com:office:word' " +
+                           "xmlns='http://www.w3.org/TR/REC-html40'>" +
+                           "<head><meta charset='utf-8'><title>Export</title><style>" + cssRules + "</style></head><body>";
+            const footer = "</body></html>";
+
+            const sourceHTML = header + contentBody + footer;
+            const sourceBlob = new Blob([sourceHTML], { type: 'application/msword' });
+            const sourceURL = URL.createObjectURL(sourceBlob);
+            const link = document.createElement("a");
+            link.href = sourceURL;
+            link.download = 'Running_Dictation_' + type + '.doc';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        window.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
