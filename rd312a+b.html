@@ -406,6 +406,18 @@
             color: var(--success);
         }
 
+        .ans-scoring-note {
+            background: #fef9c3;
+            border: 1px solid #facc15;
+            border-left: 5px solid #eab308;
+            color: #713f12;
+            padding: 10px 16px;
+            border-radius: 6px;
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 16px;
+        }
+
         .bs-answer-list {
             list-style: none;
             margin: 0;
@@ -779,6 +791,7 @@
                     <h3>✅ ANSWER KEY — <span id="bs-ans-title"></span></h3>
                     <button type="button" class="bs-btn" id="btn-close-bs-answer">返回句子畫面</button>
                 </div>
+                <div class="ans-scoring-note">📌 計分方式：每字一分，順序錯每句扣3分</div>
                 <ol id="bs-answer-list" class="bs-answer-list"></ol>
             </div>
         </div>
@@ -834,6 +847,7 @@
             </div>
             <div class="ws-logo">✅</div>
         </div>
+        <div class="ans-scoring-note">📌 計分方式：每字一分，順序錯每句扣3分</div>
         <table class="ws-table" id="answer-table-body"></table>
     </div>
 
@@ -1281,7 +1295,7 @@ Ready to begin, Joey suddenly got scared and ran straight out of the room.`;
                 const sorted = [...shuffledData].sort((a, b) => a.order - b.order);
                 const hasRoles = currentData.some(item => item.role !== '');
                 contentBody += `
-                    <table width="100%" style="border-bottom: 4px solid #27ae60; margin-bottom: 20px;">
+                    <table width="100%" style="border-bottom: 4px solid #27ae60; margin-bottom: 14px;">
                         <tr>
                             <td align="left">
                                 <h1 style="font-size: 36pt; color: #27ae60; margin:0;">ANSWER KEY</h1>
@@ -1290,6 +1304,9 @@ Ready to begin, Joey suddenly got scared and ran straight out of the room.`;
                             <td align="right" style="font-size: 40pt;">✅</td>
                         </tr>
                     </table>
+                    <div style="background: #fef9c3; border: 1px solid #facc15; border-left: 5px solid #eab308; color: #713f12; padding: 10px 14px; font-size: 16pt; font-weight: bold; margin-bottom: 16px;">
+                        📌 計分方式：每字一分，順序錯每句扣3分
+                    </div>
                     <table width="100%" border="1" style="border-collapse: collapse; border: 1px solid #333;">
                         <tr>
                             <th style="padding: 15px; font-size: 18pt; background: white; border-bottom: 3px solid #27ae60;">Order</th>
