@@ -1252,6 +1252,59 @@
     border-color: #cbd5e1;
     box-shadow: none;
   }
+  .reaction-box.hijack-departed {
+    opacity: 0;
+    border-color: transparent;
+    box-shadow: none;
+    pointer-events: none;
+    transition: opacity 0.45s ease, border-color 0.45s ease, box-shadow 0.45s ease;
+  }
+  .hijack-fly-img {
+    position: fixed;
+    z-index: 9998;
+    border-radius: 16px;
+    border: 3px solid #f59e0b;
+    background: #fdf6e3;
+    box-shadow: 0 20px 48px rgba(15, 23, 42, 0.28), 0 0 0 6px rgba(245, 158, 11, 0.18);
+    pointer-events: none;
+    user-select: none;
+    object-fit: cover;
+    transition: left 1.15s cubic-bezier(0.22, 1, 0.36, 1),
+                top 1.15s cubic-bezier(0.22, 1, 0.36, 1),
+                width 1.15s cubic-bezier(0.22, 1, 0.36, 1),
+                height 1.15s cubic-bezier(0.22, 1, 0.36, 1),
+                transform 1.15s cubic-bezier(0.22, 1, 0.36, 1),
+                opacity 0.95s ease,
+                filter 0.95s ease;
+  }
+  .hijack-fly-img.vanishing {
+    opacity: 0 !important;
+    transform: scale(1.16) !important;
+    filter: blur(10px) !important;
+  }
+  .hijack-banner {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    background: linear-gradient(135deg, #fee2e2 0%, #fef3c7 100%);
+    color: #b91c1c;
+    border: 2px solid #f59e0b;
+    border-radius: 999px;
+    padding: 4px 16px;
+    margin-bottom: 10px;
+    font-size: clamp(0.95rem, 1.55vw, 1.25rem);
+    font-weight: 800;
+    box-shadow: 0 4px 14px rgba(245, 158, 11, 0.2);
+  }
+  .hijack-pop {
+    animation: hijackRevealPop 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  @keyframes hijackRevealPop {
+    0% { transform: scale(0.9); opacity: 0.4; }
+    65% { transform: scale(1.04); opacity: 1; }
+    100% { transform: scale(1); opacity: 1; }
+  }
 
 </style>
 </head>
@@ -1612,16 +1665,17 @@ function showNextReaction(isFinal) {
   lastReactionIsFinal = !!isFinal;
   img.src = REACTION_IMAGES[idx];
   updateReactionSubtitle(!!isFinal);
-  box.classList.remove('hidden');
+  box.classList.remove('hidden', 'hijack-departed');
   box.classList.toggle('shaking', !isFinal);
   box.classList.toggle('winner-face', isFinal);
 }
 
 function hideReactionBox() {
+  if (typeof cancelHijackAnimation === 'function') cancelHijackAnimation();
   const box = $('reactionBox');
   if (!box) return;
   box.classList.add('hidden');
-  box.classList.remove('shaking', 'winner-face');
+  box.classList.remove('shaking', 'winner-face', 'hijack-departed');
 }
 
 /* ==================== PURE-JS SHA-256 & CTR DECRYPTION ==================== */
@@ -2038,7 +2092,7 @@ function registerCustomGroup(cg) {
   };
 }
 
-const SEAT_POS_MAP = {"206": {"byName": {"薛心棋": "B7", "蔡沛彤": "A6", "詹宜蓁": "B6", "郭昕亞": "C6", "豐妤汧": "D6", "蔡芷妍": "E6", "李沁玹": "F6", "洪綵憶": "A5", "蘇曉靚": "B5", "張馨云": "C5", "詹若妍": "D5", "蔡妤蓁": "E5", "葉芷瑜": "F5", "楊馥榕": "A4", "高琬庭": "B4", "蔡沅潔": "C4", "張丹瑜": "D4", "葉姍紜": "E4", "周芮琳": "F4", "許芳翊": "A3", "李宜蕙": "B3", "陳宥心": "C3", "陳冠妤": "D3", "吳宥蓁": "E3", "王苡庭": "F3", "張采玹": "A2", "陳愷妡": "B2", "鄭琳穎": "C2", "黃盈瑜": "D2", "許宥榆": "E2", "李凱蓁": "F2", "林允岑": "A1", "楊宜蓁": "B1", "陳妍甯": "C1", "梁意炘": "D1", "楊舒印": "E1", "湯雅涵": "F1"}, "byNum": {"18": "B7", "13": "A6", "20": "B6", "4": "C6", "33": "D6", "9": "E6", "36": "F6", "24": "A5", "7": "B5", "14": "C5", "17": "D5", "21": "E5", "19": "F5", "22": "A4", "37": "B4", "12": "C4", "10": "D4", "16": "E4", "2": "F4", "3": "A3", "8": "B3", "26": "C3", "29": "D3", "28": "E3", "27": "F3", "25": "A2", "32": "B2", "30": "C2", "6": "D2", "34": "E2", "23": "F2", "31": "A1", "1": "B1", "11": "C1", "15": "D1", "5": "E1", "35": "F1"}}, "216": {"byName": {"楊依婷": "A7", "蘇思瑄": "B7", "黃昕彤": "C7", "黃巧茵": "D7", "蔡淇安": "E7", "林恩羽": "F7", "李芃翌": "A6", "蔡玓恩": "B6", "張雅涵": "C6", "林怡彤": "D6", "曾意甯": "E6", "陳宥樺": "F6", "郭秦育": "A5", "何湘": "B5", "陳奕潔": "C5", "涂語宸": "D5", "李羿萱": "E5", "李品萱": "F5", "高湘螢": "A4", "吳奕築": "B4", "張菀芸": "C4", "高珮嘉": "D4", "黃玉清": "E4", "楊鈞甯": "F4", "王梓馨": "A3", "魏妤儒": "B3", "楊珽安": "C3", "郭于僑": "D3", "陳佳奈": "E3", "陳毅頴": "F3", "陳綵彤": "A2", "何翊瑄": "B2", "楊景媛": "C2", "王芃蓁": "D2", "張家瑋": "E2", "蔡禕勻": "F2", "林智琁": "C1", "宋萬柔": "D1"}, "byNum": {"33": "A7", "38": "B7", "20": "C7", "7": "D7", "34": "E7", "31": "F7", "13": "A6", "3": "B6", "32": "C6", "23": "D6", "6": "E6", "17": "F6", "16": "A5", "8": "B5", "19": "C5", "1": "D5", "10": "E5", "36": "F5", "29": "A4", "5": "B4", "24": "C4", "2": "D4", "21": "E4", "37": "F4", "35": "A3", "15": "B3", "18": "C3", "4": "D3", "14": "E3", "9": "F3", "25": "A2", "27": "B2", "11": "C2", "26": "D2", "30": "E2", "12": "F2", "28": "C1", "22": "D1"}}, "218": {"byName": {"顏鳳儀": "A6", "劉佳惀": "B6", "李秉蓁": "C6", "黃姮齊": "D6", "曾千瑀": "E6", "符棣涵": "F6", "劉人慈": "A5", "黃靖甯": "B5", "鄭畹琦": "C5", "王弈蘋": "D5", "李欣慈": "F5", "林佑芸": "A4", "宋品萱": "B4", "黃思齊": "D4", "郭穎枝": "E4", "李涔瑀": "A3", "劉貞佑": "B3", "李慕恩": "C3", "蔡宛庭": "D3", "柳語丞": "E3", "陳澕萱": "F3", "賀顯童": "A2", "曾喬韵": "B2", "趙晨雩": "C2", "李圯甄": "D2", "王子庭": "E2", "韋霈瑜": "F2", "李雅恩": "A1", "劉婕安": "C1", "樓以晨": "D1", "林毓媗": "E1", "胡湘翎": "F1"}, "byNum": {"13": "A6", "10": "B6", "28": "C6", "8": "D6", "7": "E6", "29": "F6", "9": "A5", "25": "B5", "33": "C5", "5": "D5", "22": "F5", "2": "A4", "6": "B4", "14": "D4", "20": "E4", "15": "A3", "18": "B3", "12": "C3", "21": "D3", "19": "E3", "30": "F3", "3": "A2", "31": "B2", "32": "C2", "4": "D2", "26": "E2", "23": "F2", "16": "A1", "1": "C1", "11": "D1", "27": "E1", "24": "F1"}}};
+const SEAT_POS_MAP = {"206": {"byName": {"楊馥榕": "B7", "詹宜蓁": "A6", "薛心棋": "B6", "蔡沅潔": "C6", "張馨云": "D6", "豐妤汧": "E6", "葉姍紜": "F6", "蔡沛彤": "A5", "洪綵憶": "B5", "詹若妍": "C5", "蔡妤蓁": "D5", "張丹瑜": "E5", "高琬庭": "F5", "周芮琳": "A4", "蘇曉靚": "B4", "蔡芷妍": "C4", "李凱蓁": "D4", "陳冠妤": "E4", "王苡庭": "F4", "葉芷瑜": "A3", "楊宜蓁": "B3", "李宜蕙": "C3", "李沁玹": "D3", "黃盈瑜": "E3", "吳宥蓁": "F3", "許宥榆": "A2", "張采玹": "B2", "許芳翊": "C2", "鄭琳穎": "D2", "郭昕亞": "E2", "湯雅涵": "F2", "陳宥心": "A1", "林允岑": "B1", "梁意炘": "C1", "陳妍甯": "D1", "陳愷妡": "E1", "楊舒印": "F1"}, "byNum": {"22": "B7", "20": "A6", "18": "B6", "12": "C6", "14": "D6", "33": "E6", "16": "F6", "13": "A5", "24": "B5", "17": "C5", "21": "D5", "10": "E5", "37": "F5", "2": "A4", "7": "B4", "9": "C4", "23": "D4", "29": "E4", "27": "F4", "19": "A3", "1": "B3", "8": "C3", "36": "D3", "6": "E3", "28": "F3", "34": "A2", "25": "B2", "3": "C2", "30": "D2", "4": "E2", "35": "F2", "26": "A1", "31": "B1", "15": "C1", "11": "D1", "32": "E1", "5": "F1"}}, "216": {"byName": {"楊依婷": "A7", "蘇思瑄": "B7", "黃昕彤": "C7", "黃巧茵": "D7", "蔡淇安": "E7", "林恩羽": "F7", "李芃翌": "A6", "蔡玓恩": "B6", "張雅涵": "C6", "林怡彤": "D6", "曾意甯": "E6", "陳宥樺": "F6", "郭秦育": "A5", "何湘": "B5", "陳奕潔": "C5", "涂語宸": "D5", "李羿萱": "E5", "李品萱": "F5", "高湘螢": "A4", "吳奕築": "B4", "張菀芸": "C4", "高珮嘉": "D4", "黃玉清": "E4", "楊鈞甯": "F4", "王梓馨": "A3", "魏妤儒": "B3", "楊珽安": "C3", "郭于僑": "D3", "陳佳奈": "E3", "陳毅頴": "F3", "陳綵彤": "A2", "何翊瑄": "B2", "楊景媛": "C2", "王芃蓁": "D2", "張家瑋": "E2", "蔡禕勻": "F2", "林智琁": "C1", "宋萬柔": "D1"}, "byNum": {"33": "A7", "38": "B7", "20": "C7", "7": "D7", "34": "E7", "31": "F7", "13": "A6", "3": "B6", "32": "C6", "23": "D6", "6": "E6", "17": "F6", "16": "A5", "8": "B5", "19": "C5", "1": "D5", "10": "E5", "36": "F5", "29": "A4", "5": "B4", "24": "C4", "2": "D4", "21": "E4", "37": "F4", "35": "A3", "15": "B3", "18": "C3", "4": "D3", "14": "E3", "9": "F3", "25": "A2", "27": "B2", "11": "C2", "26": "D2", "30": "E2", "12": "F2", "28": "C1", "22": "D1"}}, "218": {"byName": {"顏鳳儀": "A6", "劉佳惀": "B6", "李秉蓁": "C6", "黃姮齊": "D6", "曾千瑀": "E6", "符棣涵": "F6", "劉人慈": "A5", "黃靖甯": "B5", "鄭畹琦": "C5", "王弈蘋": "D5", "李欣慈": "F5", "林佑芸": "A4", "宋品萱": "B4", "黃思齊": "D4", "郭穎枝": "E4", "李涔瑀": "A3", "劉貞佑": "B3", "李慕恩": "C3", "蔡宛庭": "D3", "柳語丞": "E3", "陳澕萱": "F3", "賀顯童": "A2", "曾喬韵": "B2", "趙晨雩": "C2", "李圯甄": "D2", "王子庭": "E2", "韋霈瑜": "F2", "李雅恩": "A1", "劉婕安": "C1", "樓以晨": "D1", "林毓媗": "E1", "胡湘翎": "F1"}, "byNum": {"13": "A6", "10": "B6", "28": "C6", "8": "D6", "7": "E6", "29": "F6", "9": "A5", "25": "B5", "33": "C5", "5": "D5", "22": "F5", "2": "A4", "6": "B4", "14": "D4", "20": "E4", "15": "A3", "18": "B3", "12": "C3", "21": "D3", "19": "E3", "30": "F3", "3": "A2", "31": "B2", "32": "C2", "4": "D2", "26": "E2", "23": "F2", "16": "A1", "1": "C1", "11": "D1", "27": "E1", "24": "F1"}}};
 
 function buildBuiltinGroups(raw) {
   ALL_GROUPS = {};
@@ -2524,7 +2578,20 @@ function renderNameHtml(name) {
   }).join('') + '</span>';
 }
 
-function renderStageItems(items, isFinal) {
+function renderHijackBannerHtml(meta) {
+  if (!meta) return '';
+  const en = typeof currentLang !== 'undefined' && currentLang === 'en';
+  const dirLabels = en
+    ? { front: 'In front', back: 'Behind', left: 'On the left', right: 'On the right', side: 'Next to' }
+    : { front: '前方同學', back: '後方同學', left: '左邊同學', right: '右邊同學', side: '旁邊同學' };
+  const label = dirLabels[meta.dir] || '';
+  const text = en
+    ? `🎯 Redirected from ${meta.fromName} → ${label}!`
+    : `🎯 原抽中「${meta.fromName}」→ 改抽${label}！`;
+  return `<div class="hijack-banner">${escapeHtml(text)}</div>`;
+}
+
+function renderStageItems(items, isFinal, suppressPop) {
   const box = $('displayBox');
   box.classList.toggle('rolling', !isFinal);
   box.classList.toggle('winner-pop', isFinal);
@@ -2532,18 +2599,23 @@ function renderStageItems(items, isFinal) {
   lastRenderedItems = items;
   lastRenderedIsFinal = isFinal;
   const content = $('displayContent');
+  const animCls = (isFinal && !suppressPop) ? 'pop-anim' : '';
+  const hijackBanner = (items.length > 0 && items[0].hijackMeta) ? renderHijackBannerHtml(items[0].hijackMeta) : '';
+
   if (items.length === 1) {
     const it = items[0];
     const posBadge = it.seatPos ? `<span class="seat-pos-badge">${escapeHtml(it.seatPos)}</span>` : '';
     content.innerHTML = `
-      <div class="${isFinal ? 'pop-anim' : ''}">
+      <div class="${animCls}">
+        ${hijackBanner}
         <div class="single-sub">${escapeHtml(it.sub)}</div>
         <div class="single-name">${renderNameHtml(it.name)}${posBadge}</div>
       </div>
     `;
   } else {
     content.innerHTML = `
-      <div class="multi-grid ${isFinal ? 'pop-anim' : ''}">
+      ${hijackBanner}
+      <div class="multi-grid ${animCls}">
         ${items.map(it => {
           const posBadge = it.seatPos ? `<span class="seat-pos-badge">${escapeHtml(it.seatPos)}</span>` : '';
           return `
@@ -3156,7 +3228,7 @@ $('editRosterModal').addEventListener('click', (e) => {
 const STORAGE_LANG = 'kghs_1151_lang_v2';
 let currentLang = localStorage.getItem(STORAGE_LANG) === 'en' ? 'en' : 'zh';
 
-const SEAT_GRID_MAP = {"206": [[null, {"name": "薛心棋", "num": "18", "pos": "B7"}, null, null, null, null], [{"name": "蔡沛彤", "num": "13", "pos": "A6"}, {"name": "詹宜蓁", "num": "20", "pos": "B6"}, {"name": "郭昕亞", "num": "4", "pos": "C6"}, {"name": "豐妤汧", "num": "33", "pos": "D6"}, {"name": "蔡芷妍", "num": "9", "pos": "E6"}, {"name": "李沁玹", "num": "36", "pos": "F6"}], [{"name": "洪綵憶", "num": "24", "pos": "A5"}, {"name": "蘇曉靚", "num": "7", "pos": "B5"}, {"name": "張馨云", "num": "14", "pos": "C5"}, {"name": "詹若妍", "num": "17", "pos": "D5"}, {"name": "蔡妤蓁", "num": "21", "pos": "E5"}, {"name": "葉芷瑜", "num": "19", "pos": "F5"}], [{"name": "楊馥榕", "num": "22", "pos": "A4"}, {"name": "高琬庭", "num": "37", "pos": "B4"}, {"name": "蔡沅潔", "num": "12", "pos": "C4"}, {"name": "張丹瑜", "num": "10", "pos": "D4"}, {"name": "葉姍紜", "num": "16", "pos": "E4"}, {"name": "周芮琳", "num": "2", "pos": "F4"}], [{"name": "許芳翊", "num": "3", "pos": "A3"}, {"name": "李宜蕙", "num": "8", "pos": "B3"}, {"name": "陳宥心", "num": "26", "pos": "C3"}, {"name": "陳冠妤", "num": "29", "pos": "D3"}, {"name": "吳宥蓁", "num": "28", "pos": "E3"}, {"name": "王苡庭", "num": "27", "pos": "F3"}], [{"name": "張采玹", "num": "25", "pos": "A2"}, {"name": "陳愷妡", "num": "32", "pos": "B2"}, {"name": "鄭琳穎", "num": "30", "pos": "C2"}, {"name": "黃盈瑜", "num": "6", "pos": "D2"}, {"name": "許宥榆", "num": "34", "pos": "E2"}, {"name": "李凱蓁", "num": "23", "pos": "F2"}], [{"name": "林允岑", "num": "31", "pos": "A1"}, {"name": "楊宜蓁", "num": "1", "pos": "B1"}, {"name": "陳妍甯", "num": "11", "pos": "C1"}, {"name": "梁意炘", "num": "15", "pos": "D1"}, {"name": "楊舒印", "num": "5", "pos": "E1"}, {"name": "湯雅涵", "num": "35", "pos": "F1"}]], "216": [[{"name": "楊依婷", "num": "33", "pos": "A7"}, {"name": "蘇思瑄", "num": "38", "pos": "B7"}, {"name": "黃昕彤", "num": "20", "pos": "C7"}, {"name": "黃巧茵", "num": "7", "pos": "D7"}, {"name": "蔡淇安", "num": "34", "pos": "E7"}, {"name": "林恩羽", "num": "31", "pos": "F7"}], [{"name": "李芃翌", "num": "13", "pos": "A6"}, {"name": "蔡玓恩", "num": "3", "pos": "B6"}, {"name": "張雅涵", "num": "32", "pos": "C6"}, {"name": "林怡彤", "num": "23", "pos": "D6"}, {"name": "曾意甯", "num": "6", "pos": "E6"}, {"name": "陳宥樺", "num": "17", "pos": "F6"}], [{"name": "郭秦育", "num": "16", "pos": "A5"}, {"name": "何湘", "num": "8", "pos": "B5"}, {"name": "陳奕潔", "num": "19", "pos": "C5"}, {"name": "涂語宸", "num": "1", "pos": "D5"}, {"name": "李羿萱", "num": "10", "pos": "E5"}, {"name": "李品萱", "num": "36", "pos": "F5"}], [{"name": "高湘螢", "num": "29", "pos": "A4"}, {"name": "吳奕築", "num": "5", "pos": "B4"}, {"name": "張菀芸", "num": "24", "pos": "C4"}, {"name": "高珮嘉", "num": "2", "pos": "D4"}, {"name": "黃玉清", "num": "21", "pos": "E4"}, {"name": "楊鈞甯", "num": "37", "pos": "F4"}], [{"name": "王梓馨", "num": "35", "pos": "A3"}, {"name": "魏妤儒", "num": "15", "pos": "B3"}, {"name": "楊珽安", "num": "18", "pos": "C3"}, {"name": "郭于僑", "num": "4", "pos": "D3"}, {"name": "陳佳奈", "num": "14", "pos": "E3"}, {"name": "陳毅頴", "num": "9", "pos": "F3"}], [{"name": "陳綵彤", "num": "25", "pos": "A2"}, {"name": "何翊瑄", "num": "27", "pos": "B2"}, {"name": "楊景媛", "num": "11", "pos": "C2"}, {"name": "王芃蓁", "num": "26", "pos": "D2"}, {"name": "張家瑋", "num": "30", "pos": "E2"}, {"name": "蔡禕勻", "num": "12", "pos": "F2"}], [null, null, {"name": "林智琁", "num": "28", "pos": "C1"}, {"name": "宋萬柔", "num": "22", "pos": "D1"}, null, null]], "218": [[{"name": "顏鳳儀", "num": "13", "pos": "A6"}, {"name": "劉佳惀", "num": "10", "pos": "B6"}, {"name": "李秉蓁", "num": "28", "pos": "C6"}, {"name": "黃姮齊", "num": "8", "pos": "D6"}, {"name": "曾千瑀", "num": "7", "pos": "E6"}, {"name": "符棣涵", "num": "29", "pos": "F6"}], [{"name": "劉人慈", "num": "9", "pos": "A5"}, {"name": "黃靖甯", "num": "25", "pos": "B5"}, {"name": "鄭畹琦", "num": "33", "pos": "C5"}, {"name": "王弈蘋", "num": "5", "pos": "D5"}, null, {"name": "李欣慈", "num": "22", "pos": "F5"}], [{"name": "林佑芸", "num": "2", "pos": "A4"}, {"name": "宋品萱", "num": "6", "pos": "B4"}, null, {"name": "黃思齊", "num": "14", "pos": "D4"}, {"name": "郭穎枝", "num": "20", "pos": "E4"}, null], [{"name": "李涔瑀", "num": "15", "pos": "A3"}, {"name": "劉貞佑", "num": "18", "pos": "B3"}, {"name": "李慕恩", "num": "12", "pos": "C3"}, {"name": "蔡宛庭", "num": "21", "pos": "D3"}, {"name": "柳語丞", "num": "19", "pos": "E3"}, {"name": "陳澕萱", "num": "30", "pos": "F3"}], [{"name": "賀顯童", "num": "3", "pos": "A2"}, {"name": "曾喬韵", "num": "31", "pos": "B2"}, {"name": "趙晨雩", "num": "32", "pos": "C2"}, {"name": "李圯甄", "num": "4", "pos": "D2"}, {"name": "王子庭", "num": "26", "pos": "E2"}, {"name": "韋霈瑜", "num": "23", "pos": "F2"}], [{"name": "李雅恩", "num": "16", "pos": "A1"}, null, {"name": "劉婕安", "num": "1", "pos": "C1"}, {"name": "樓以晨", "num": "11", "pos": "D1"}, {"name": "林毓媗", "num": "27", "pos": "E1"}, {"name": "胡湘翎", "num": "24", "pos": "F1"}]]};
+const SEAT_GRID_MAP = {"206": [[null, {"name": "楊馥榕", "num": "22", "pos": "B7"}, null, null, null, null], [{"name": "詹宜蓁", "num": "20", "pos": "A6"}, {"name": "薛心棋", "num": "18", "pos": "B6"}, {"name": "蔡沅潔", "num": "12", "pos": "C6"}, {"name": "張馨云", "num": "14", "pos": "D6"}, {"name": "豐妤汧", "num": "33", "pos": "E6"}, {"name": "葉姍紜", "num": "16", "pos": "F6"}], [{"name": "蔡沛彤", "num": "13", "pos": "A5"}, {"name": "洪綵憶", "num": "24", "pos": "B5"}, {"name": "詹若妍", "num": "17", "pos": "C5"}, {"name": "蔡妤蓁", "num": "21", "pos": "D5"}, {"name": "張丹瑜", "num": "10", "pos": "E5"}, {"name": "高琬庭", "num": "37", "pos": "F5"}], [{"name": "周芮琳", "num": "2", "pos": "A4"}, {"name": "蘇曉靚", "num": "7", "pos": "B4"}, {"name": "蔡芷妍", "num": "9", "pos": "C4"}, {"name": "李凱蓁", "num": "23", "pos": "D4"}, {"name": "陳冠妤", "num": "29", "pos": "E4"}, {"name": "王苡庭", "num": "27", "pos": "F4"}], [{"name": "葉芷瑜", "num": "19", "pos": "A3"}, {"name": "楊宜蓁", "num": "1", "pos": "B3"}, {"name": "李宜蕙", "num": "8", "pos": "C3"}, {"name": "李沁玹", "num": "36", "pos": "D3"}, {"name": "黃盈瑜", "num": "6", "pos": "E3"}, {"name": "吳宥蓁", "num": "28", "pos": "F3"}], [{"name": "許宥榆", "num": "34", "pos": "A2"}, {"name": "張采玹", "num": "25", "pos": "B2"}, {"name": "許芳翊", "num": "3", "pos": "C2"}, {"name": "鄭琳穎", "num": "30", "pos": "D2"}, {"name": "郭昕亞", "num": "4", "pos": "E2"}, {"name": "湯雅涵", "num": "35", "pos": "F2"}], [{"name": "陳宥心", "num": "26", "pos": "A1"}, {"name": "林允岑", "num": "31", "pos": "B1"}, {"name": "梁意炘", "num": "15", "pos": "C1"}, {"name": "陳妍甯", "num": "11", "pos": "D1"}, {"name": "陳愷妡", "num": "32", "pos": "E1"}, {"name": "楊舒印", "num": "5", "pos": "F1"}]], "216": [[{"name": "楊依婷", "num": "33", "pos": "A7"}, {"name": "蘇思瑄", "num": "38", "pos": "B7"}, {"name": "黃昕彤", "num": "20", "pos": "C7"}, {"name": "黃巧茵", "num": "7", "pos": "D7"}, {"name": "蔡淇安", "num": "34", "pos": "E7"}, {"name": "林恩羽", "num": "31", "pos": "F7"}], [{"name": "李芃翌", "num": "13", "pos": "A6"}, {"name": "蔡玓恩", "num": "3", "pos": "B6"}, {"name": "張雅涵", "num": "32", "pos": "C6"}, {"name": "林怡彤", "num": "23", "pos": "D6"}, {"name": "曾意甯", "num": "6", "pos": "E6"}, {"name": "陳宥樺", "num": "17", "pos": "F6"}], [{"name": "郭秦育", "num": "16", "pos": "A5"}, {"name": "何湘", "num": "8", "pos": "B5"}, {"name": "陳奕潔", "num": "19", "pos": "C5"}, {"name": "涂語宸", "num": "1", "pos": "D5"}, {"name": "李羿萱", "num": "10", "pos": "E5"}, {"name": "李品萱", "num": "36", "pos": "F5"}], [{"name": "高湘螢", "num": "29", "pos": "A4"}, {"name": "吳奕築", "num": "5", "pos": "B4"}, {"name": "張菀芸", "num": "24", "pos": "C4"}, {"name": "高珮嘉", "num": "2", "pos": "D4"}, {"name": "黃玉清", "num": "21", "pos": "E4"}, {"name": "楊鈞甯", "num": "37", "pos": "F4"}], [{"name": "王梓馨", "num": "35", "pos": "A3"}, {"name": "魏妤儒", "num": "15", "pos": "B3"}, {"name": "楊珽安", "num": "18", "pos": "C3"}, {"name": "郭于僑", "num": "4", "pos": "D3"}, {"name": "陳佳奈", "num": "14", "pos": "E3"}, {"name": "陳毅頴", "num": "9", "pos": "F3"}], [{"name": "陳綵彤", "num": "25", "pos": "A2"}, {"name": "何翊瑄", "num": "27", "pos": "B2"}, {"name": "楊景媛", "num": "11", "pos": "C2"}, {"name": "王芃蓁", "num": "26", "pos": "D2"}, {"name": "張家瑋", "num": "30", "pos": "E2"}, {"name": "蔡禕勻", "num": "12", "pos": "F2"}], [null, null, {"name": "林智琁", "num": "28", "pos": "C1"}, {"name": "宋萬柔", "num": "22", "pos": "D1"}, null, null]], "218": [[{"name": "顏鳳儀", "num": "13", "pos": "A6"}, {"name": "劉佳惀", "num": "10", "pos": "B6"}, {"name": "李秉蓁", "num": "28", "pos": "C6"}, {"name": "黃姮齊", "num": "8", "pos": "D6"}, {"name": "曾千瑀", "num": "7", "pos": "E6"}, {"name": "符棣涵", "num": "29", "pos": "F6"}], [{"name": "劉人慈", "num": "9", "pos": "A5"}, {"name": "黃靖甯", "num": "25", "pos": "B5"}, {"name": "鄭畹琦", "num": "33", "pos": "C5"}, {"name": "王弈蘋", "num": "5", "pos": "D5"}, null, {"name": "李欣慈", "num": "22", "pos": "F5"}], [{"name": "林佑芸", "num": "2", "pos": "A4"}, {"name": "宋品萱", "num": "6", "pos": "B4"}, null, {"name": "黃思齊", "num": "14", "pos": "D4"}, {"name": "郭穎枝", "num": "20", "pos": "E4"}, null], [{"name": "李涔瑀", "num": "15", "pos": "A3"}, {"name": "劉貞佑", "num": "18", "pos": "B3"}, {"name": "李慕恩", "num": "12", "pos": "C3"}, {"name": "蔡宛庭", "num": "21", "pos": "D3"}, {"name": "柳語丞", "num": "19", "pos": "E3"}, {"name": "陳澕萱", "num": "30", "pos": "F3"}], [{"name": "賀顯童", "num": "3", "pos": "A2"}, {"name": "曾喬韵", "num": "31", "pos": "B2"}, {"name": "趙晨雩", "num": "32", "pos": "C2"}, {"name": "李圯甄", "num": "4", "pos": "D2"}, {"name": "王子庭", "num": "26", "pos": "E2"}, {"name": "韋霈瑜", "num": "23", "pos": "F2"}], [{"name": "李雅恩", "num": "16", "pos": "A1"}, null, {"name": "劉婕安", "num": "1", "pos": "C1"}, {"name": "樓以晨", "num": "11", "pos": "D1"}, {"name": "林毓媗", "num": "27", "pos": "E1"}, {"name": "胡湘翎", "num": "24", "pos": "F1"}]]};
 const REACTION_DIRECTION_MAP = {
   24: 'side',
   27: 'left',  28: 'front', 29: 'right', 30: 'back',
@@ -3211,6 +3283,23 @@ function getNeighborInfoForStudent(groupId, studentItem, dir) {
 
 let neighborRevealTimer = null;
 let neighborRevealedForStop = false;
+let hijackTimers = [];
+let activeHijackImg = null;
+let hijackCompletedForStop = false;
+
+function cancelHijackAnimation() {
+  hijackTimers.forEach(t => clearTimeout(t));
+  hijackTimers = [];
+  if (activeHijackImg && activeHijackImg.parentNode) {
+    activeHijackImg.parentNode.removeChild(activeHijackImg);
+  }
+  activeHijackImg = null;
+  hijackCompletedForStop = false;
+  const rBox = $('reactionBox');
+  if (rBox) rBox.classList.remove('hijack-departed');
+  const content = $('displayContent');
+  if (content) content.classList.remove('hijack-pop');
+}
 
 function clearNeighborCallout() {
   if (neighborRevealTimer) {
@@ -3218,11 +3307,107 @@ function clearNeighborCallout() {
     neighborRevealTimer = null;
   }
   neighborRevealedForStop = false;
+  cancelHijackAnimation();
   const el = $('neighborCallout');
   if (el) {
     el.classList.add('hidden');
     el.classList.remove('revealing', 'revealed');
   }
+}
+
+function startNeighborHijackAnimation(origStudent, info) {
+  cancelHijackAnimation();
+
+  const t1 = setTimeout(() => {
+    if (isRolling || !lastReactionIsFinal) return;
+    const rBox = $('reactionBox');
+    const rImg = $('reactionImg');
+    const displayBox = $('displayBox');
+    const displayContent = $('displayContent');
+    if (!rBox || !rImg || !displayBox || !displayContent) return;
+
+    const srcRect = rImg.getBoundingClientRect();
+    if (srcRect.width === 0 || srcRect.height === 0) return;
+
+    const nameEl = displayContent.querySelector('.single-name') || displayContent;
+    const nameRect = nameEl.getBoundingClientRect();
+    const boxRect = displayBox.getBoundingClientRect();
+
+    // Create floating clone of the reaction image at its exact starting position
+    const flyImg = document.createElement('img');
+    flyImg.src = rImg.src;
+    flyImg.className = 'hijack-fly-img';
+    flyImg.style.left = srcRect.left + 'px';
+    flyImg.style.top = srcRect.top + 'px';
+    flyImg.style.width = srcRect.width + 'px';
+    flyImg.style.height = srcRect.height + 'px';
+    document.body.appendChild(flyImg);
+    activeHijackImg = flyImg;
+
+    // Fade out the right-side reaction box while keeping its layout space
+    rBox.classList.add('hijack-departed');
+
+    // Compute target box centered over the student's name so it completely covers the name
+    const aspect = srcRect.height / srcRect.width;
+    let targetW = Math.max(srcRect.width * 1.12, Math.min(nameRect.width * 1.22, boxRect.width * 0.82));
+    let targetH = targetW * aspect;
+    const maxH = Math.min(window.innerHeight * 0.62, boxRect.height * 0.92);
+    if (targetH > maxH) {
+      targetH = maxH;
+      targetW = targetH / aspect;
+    }
+    const centerX = nameRect.left + nameRect.width / 2;
+    const centerY = nameRect.top + nameRect.height / 2;
+    const targetLeft = centerX - targetW / 2;
+    const targetTop = centerY - targetH / 2;
+
+    // Force reflow then drift over the name
+    void flyImg.offsetWidth;
+    flyImg.style.left = targetLeft + 'px';
+    flyImg.style.top = targetTop + 'px';
+    flyImg.style.width = targetW + 'px';
+    flyImg.style.height = targetH + 'px';
+    flyImg.style.transform = 'rotate(-2deg)';
+
+    // Step 2: Once the image covers the name, swap the name underneath to the framed classmate(s)
+    const t2 = setTimeout(() => {
+      if (isRolling || !lastReactionIsFinal) return;
+      const cls = currentGroupId.slice(4);
+      const framedItems = info.neighbors.map(n => ({
+        id: `${cls}_${n.num}_${n.name}`,
+        name: n.name,
+        seatPos: n.pos || '',
+        sub: `${cls} 班 · ${pad2(n.num)} 號`,
+        label: n.pos ? `${pad2(n.num)} ${n.name} (${n.pos})` : `${pad2(n.num)} ${n.name}`,
+        hijackMeta: { fromName: origStudent.name, dir: info.dir }
+      }));
+      renderStageItems(framedItems, true, true);
+      hijackCompletedForStop = true;
+
+      // Step 3: Hold briefly while covered, then vanish the image to reveal the framed classmate
+      const t3 = setTimeout(() => {
+        if (isRolling || !lastReactionIsFinal) return;
+        flyImg.classList.add('vanishing');
+        displayContent.classList.remove('hijack-pop');
+        void displayContent.offsetWidth;
+        displayContent.classList.add('hijack-pop');
+        playWinChime();
+        launchConfetti();
+
+        // Step 4: Clean up DOM after fade-out completes
+        const t4 = setTimeout(() => {
+          if (activeHijackImg === flyImg && flyImg.parentNode) {
+            flyImg.parentNode.removeChild(flyImg);
+            activeHijackImg = null;
+          }
+        }, 1000);
+        hijackTimers.push(t4);
+      }, 450);
+      hijackTimers.push(t3);
+    }, 1200);
+    hijackTimers.push(t2);
+  }, 950);
+  hijackTimers.push(t1);
 }
 
 function updateNeighborCallout(isFinal, immediate) {
@@ -3233,12 +3418,30 @@ function updateNeighborCallout(isFinal, immediate) {
     clearNeighborCallout();
     return;
   }
+
+  // If language was toggled after hijack already completed, just refresh banner text
+  if (immediate && hijackCompletedForStop) {
+    renderStageItems(lastRenderedItems, true, true);
+    return;
+  }
+
   const info = getNeighborInfoForStudent(currentGroupId, lastRenderedItems[0], dir);
   if (!info) {
     clearNeighborCallout();
     return;
   }
 
+  // Single-student draw + valid neighbor in seating chart -> trigger image drift & name swap!
+  if (lastRenderedItems.length === 1 && info.neighbors.length > 0) {
+    el.classList.add('hidden');
+    el.classList.remove('revealing', 'revealed');
+    if (!immediate) {
+      startNeighborHijackAnimation(lastRenderedItems[0], info);
+    }
+    return;
+  }
+
+  // Fallback (e.g., empty seat or multi-draw): show callout under the image
   const en = typeof currentLang !== 'undefined' && currentLang === 'en';
   const dirLabels = en
     ? { front: 'In front', back: 'Behind', left: 'On the left', right: 'On the right', side: 'Next to' }
@@ -3271,7 +3474,6 @@ function updateNeighborCallout(isFinal, immediate) {
   el.classList.add('hidden');
   el.classList.remove('revealing', 'revealed');
 
-  // Delay slightly after draw stops, then gradually fade in the neighbor's name
   neighborRevealTimer = setTimeout(() => {
     neighborRevealTimer = null;
     if (isRolling || !lastReactionIsFinal) return;
